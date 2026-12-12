@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TYJA — Thank You Jesus App</title>
+<meta name="description" content="Every hour, on the hour: Thank you, Jesus.">
+<meta name="theme-color" content="#b79ced">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="TYJA">
+<style>
+  :root{
+    --cream:#fff8ec; --cream-2:#fff1dc; --lilac:#b79ced; --lilac-soft:#e6dcfb;
+    --lilac-deep:#6d4fa1; --ink:#3d2c56; --muted:#7a6a96; --white:#ffffff;
+    --radius:22px; --shadow:0 10px 30px rgba(109,79,161,.16);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:Georgia,'Times New Roman',serif; color:var(--ink);
+    background:linear-gradient(180deg,var(--cream) 0%,var(--lilac-soft) 100%);
+    min-height:100dvh;
+  }
+  .sans{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif}
+  main{max-width:520px;margin:0 auto;padding:24px 20px 110px}
+  .brand{text-align:center;margin:10px 0 4px}
+  .brand .logo{font-size:15px;letter-spacing:.35em;color:var(--lilac-deep);font-weight:700}
+  .brand .tag{font-size:13px;color:var(--muted);margin-top:2px}
+  h1.big{
+    font-size:clamp(44px,13vw,68px);line-height:1.08;text-align:center;
+    margin:26px 0 8px;font-weight:700;
+  }
+  h1.big .jesus{color:var(--lilac-deep);font-style:italic}
+  .sub{text-align:center;color:var(--muted);font-size:16px;line-height:1.5;margin:0 8px}
+  .card{
+    background:var(--white);border-radius:var(--radius);box-shadow:var(--shadow);
+    padding:20px;margin:20px 0;
+  }
+  .card h2{margin:0 0 6px;font-size:20px}
+  .card p{margin:6px 0;color:var(--muted);line-height:1.55;font-size:15px}
+  .countdown{text-align:center}
+  .countdown .time{font-size:40px;font-weight:700;color:var(--lilac-deep);font-variant-numeric:tabular-nums}
+  .countdown .label{color:var(--muted);font-size:14px;margin-top:2px}
+  /* Generic / My thanksgivings switch */
+  .switch{display:flex;background:var(--lilac-soft);border-radius:999px;padding:5px;gap:5px}
+  .switch button{
+    flex:1;border:0;background:transparent;padding:13px 8px;border-radius:999px;
+    font-size:15px;font-weight:600;color:var(--lilac-deep);cursor:pointer;
+    font-family:inherit;
+  }
+  .switch button[aria-pressed="true"]{background:var(--white);box-shadow:0 3px 10px rgba(109,79,161,.25);color:var(--ink)}
+  .btn{
+    display:block;width:100%;border:0;border-radius:999px;padding:16px 20px;
+    font-size:16px;font-weight:700;cursor:pointer;font-family:inherit;margin:12px 0;
+  }
+  .btn-primary{background:var(--lilac-deep);color:#fff}
+  .btn-soft{background:var(--lilac-soft);color:var(--lilac-deep)}
+  .btn:active{transform:scale(.985)}
+  .btn[disabled]{opacity:.55;cursor:default}
+  .status{font-size:14px;line-height:1.55;color:var(--muted);text-align:center;margin:8px 4px 0}
+  .status strong{color:var(--ink)}
+  .honest{font-size:13px;color:var(--muted);line-height:1.55;text-align:center;margin:14px 10px 0}
+  /* Thanksgivings list */
+  .thanks-row{display:flex;align-items:center;gap:10px;margin:10px 0}
+  .thanks-row .n{
+    flex:0 0 30px;height:30px;border-radius:50%;background:var(--lilac-soft);
+    color:var(--lilac-deep);font-weight:700;display:flex;align-items:center;justify-content:center;font-size:14px;
+  }
+  .thanks-row input{
+    flex:1;border:1.5px solid var(--lilac-soft);border-radius:14px;padding:13px 14px;
+    font-size:16px;font-family:inherit;color:var(--ink);background:var(--cream);min-width:0;
+  }
+  .thanks-row input:focus{outline:2px solid var(--lilac);border-color:transparent;background:#fff}
+  .prefix{color:var(--muted);font-style:italic;text-align:center;margin:4px 0 12px}
+  /* Bottom nav */
+  nav.tabs{
+    position:fixed;left:0;right:0;bottom:0;background:rgba(255,248,236,.94);
+    backdrop-filter:blur(8px);border-top:1px solid var(--lilac-soft);
+    display:flex;justify-content:center;gap:8px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));
+  }
+  nav.tabs button{
+    flex:1;max-width:240px;border:0;background:transparent;padding:12px;border-radius:999px;
+    font-size:15px;font-weight:600;color:var(--muted);cursor:pointer;font-family:inherit;
+  }
+  nav.tabs button[aria-current="page"]{background:var(--lilac-deep);color:#fff}
+  .view{display:none}
+  .view.active{display:block}
+  /* Daily prompt */
+  .prompt{
+    background:linear-gradient(135deg,var(--lilac-deep),var(--lilac));color:#fff;
+    border-radius:var(--radius);padding:20px;margin:20px 0;box-shadow:var(--shadow);
+  }
+  .prompt h2{margin:0 0 6px;font-size:20px}
+  .prompt p{margin:0 0 14px;line-height:1.55;font-size:15px;opacity:.95}
+  .prompt .row{display:flex;gap:10px}
+  .prompt .row button{
+    flex:1;border:0;border-radius:999px;padding:13px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;
+  }
+  .prompt .go{background:#fff;color:var(--lilac-deep)}
+  .prompt .keep{background:rgba(255,255,255,.22);color:#fff}
+  /* Onboarding + full-screen views */
+  .fullscreen{
+    position:fixed;inset:0;z-index:20;display:none;flex-direction:column;
+    align-items:center;justify-content:center;text-align:center;padding:32px 26px;
+    background:linear-gradient(180deg,var(--cream) 0%,var(--lilac-soft) 100%);
+  }
+  .fullscreen.active{display:flex}
+  .fullscreen .heart{font-size:54px;color:var(--lilac-deep);line-height:1}
+  .fullscreen h1{font-size:clamp(40px,12vw,62px);line-height:1.12;margin:18px 0 10px}
+  .fullscreen h1 .name{color:var(--lilac-deep);font-style:italic}
+  .fullscreen p{color:var(--muted);font-size:16px;line-height:1.6;max-width:380px}
+  .fullscreen input[type="text"]{
+    width:100%;max-width:340px;border:1.5px solid var(--lilac);border-radius:16px;
+    padding:16px;font-size:18px;text-align:center;font-family:inherit;color:var(--ink);
+    background:#fff;margin:14px 0 4px;
+  }
+  .fullscreen .btn{max-width:340px}
+  .skip{background:none;border:0;color:var(--muted);font-size:14px;text-decoration:underline;cursor:pointer;font-family:inherit;padding:10px}
+  /* One-tap cross — Amen, with a clapping celebration */
+  .cross-tap{
+    margin-top:24px;border:0;background:transparent;cursor:pointer;font-family:inherit;
+    color:var(--lilac-deep);display:flex;flex-direction:column;align-items:center;gap:12px;
+    padding:6px;border-radius:32px;user-select:none;-webkit-user-select:none;
+  }
+  .cross-tap:focus-visible{outline:3px solid var(--lilac-deep);outline-offset:4px}
+  .cross-tap .disc{
+    width:154px;height:154px;border-radius:50%;display:grid;place-items:center;
+    background:radial-gradient(circle at 35% 28%,#fff 0%,var(--cream) 52%,var(--lilac-soft) 100%);
+    border:2px solid rgba(183,156,237,.75);
+    box-shadow:0 16px 38px rgba(109,79,161,.24),inset 0 0 0 9px rgba(255,255,255,.55);
+    transition:transform .18s ease,box-shadow .18s ease;
+  }
+  .cross-tap:active .disc{transform:scale(.96)}
+  .cross-tap svg.cross{width:76px;height:104px;filter:drop-shadow(0 7px 10px rgba(109,79,161,.28))}
+  .cross-tap .label{font-size:18px;font-weight:700}
+  .cross-tap[disabled]{cursor:default}
+  .celebration{
+    position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;
+    opacity:0;visibility:hidden;z-index:2;
+  }
+  #lovesView.celebrating .celebration{opacity:1;visibility:visible}
+  #lovesView.celebrating .cross-tap{opacity:.18;transform:scale(.96)}
+  .clap-stage{position:relative;width:280px;height:240px;display:grid;place-items:center}
+  .clap-hands{width:230px;height:190px;overflow:visible}
+  .clap-hands .hand{transform-box:fill-box;transform-origin:50% 85%}
+  #lovesView.celebrating .hand-left{animation:clap-left 1.5s ease-in-out both}
+  #lovesView.celebrating .hand-right{animation:clap-right 1.5s ease-in-out both}
+  @keyframes clap-left{
+    0%{transform:translate(-34px,18px) rotate(-18deg) scale(.72);opacity:0}
+    14%{opacity:1}
+    28%,58%,86%{transform:translate(3px,0) rotate(5deg) scale(1);opacity:1}
+    43%,72%{transform:translate(-25px,8px) rotate(-13deg) scale(.96);opacity:1}
+    100%{transform:translate(-8px,-8px) rotate(-4deg) scale(1.06);opacity:0}
+  }
+  @keyframes clap-right{
+    0%{transform:translate(34px,18px) rotate(18deg) scale(.72);opacity:0}
+    14%{opacity:1}
+    28%,58%,86%{transform:translate(-3px,0) rotate(-5deg) scale(1);opacity:1}
+    43%,72%{transform:translate(25px,8px) rotate(13deg) scale(.96);opacity:1}
+    100%{transform:translate(8px,-8px) rotate(4deg) scale(1.06);opacity:0}
+  }
+  .burst{position:absolute;left:50%;top:46%;width:0;height:0}
+  .burst i{
+    position:absolute;left:0;top:0;font-style:normal;line-height:1;opacity:0;
+    color:var(--c);font-size:var(--s);transform:translate(-50%,-50%) scale(.4);
+  }
+  #lovesView.celebrating .burst i{animation:burst-out 1.25s ease-out var(--d) both}
+  @keyframes burst-out{
+    0%{opacity:0;transform:translate(-50%,-50%) scale(.35) rotate(0deg)}
+    18%{opacity:1}
+    100%{opacity:0;transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y))) scale(1.15) rotate(var(--r))}
+  }
+  .amen-word{
+    position:absolute;left:50%;bottom:8px;transform:translateX(-50%);
+    font-size:34px;font-weight:700;color:var(--lilac-deep);opacity:0;white-space:nowrap;
+  }
+  #lovesView.celebrating .amen-word{animation:amen-pop 1.5s ease both}
+  @keyframes amen-pop{
+    0%,18%{opacity:0;transform:translateX(-50%) translateY(14px) scale(.82)}
+    38%,82%{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}
+    100%{opacity:0;transform:translateX(-50%) translateY(-8px) scale(1.03)}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .cross-tap .disc{transition:none}
+    #lovesView.celebrating .hand-left,#lovesView.celebrating .hand-right,
+    #lovesView.celebrating .burst i,#lovesView.celebrating .amen-word{animation-duration:.25s}
+  }
+  .toast{
+    position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(20px);
+    background:var(--ink);color:#fff;padding:13px 20px;border-radius:999px;font-size:14px;
+    opacity:0;pointer-events:none;transition:.3s;z-index:30;max-width:90vw;text-align:center;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  /* v2: verse, progress, summaries, rants */
+  .verse{background:linear-gradient(135deg,#fff,var(--cream-2));text-align:center}
+  .verse .ref{color:var(--lilac-deep);font-weight:700;letter-spacing:.08em;font-size:13px;text-transform:uppercase}
+  .verse blockquote{font-family:Georgia,serif;font-size:20px;line-height:1.55;margin:10px 4px;color:var(--ink)}
+  .verse .src{font-size:12px;color:var(--muted)}
+  .bar{height:16px;background:var(--lilac-soft);border-radius:999px;overflow:hidden;margin:12px 0 6px}
+  .bar .fillbar{height:100%;background:linear-gradient(90deg,var(--lilac),var(--lilac-deep));border-radius:999px;transition:width .5s}
+  .week{display:flex;gap:6px;align-items:flex-end;height:64px;margin-top:14px}
+  .week .day{flex:1;text-align:center;font-size:11px;color:var(--muted)}
+  .week .col{background:var(--lilac-soft);border-radius:6px 6px 0 0;margin:0 auto 4px;width:70%;min-height:4px}
+  .week .col.on{background:var(--lilac-deep)}
+  .summary{background:linear-gradient(135deg,var(--lilac-deep),var(--lilac));color:#fff}
+  .summary h2,.summary p{color:#fff}
+  textarea.rant{
+    width:100%;border:1.5px solid var(--lilac-soft);border-radius:16px;padding:14px;
+    font-size:16px;font-family:inherit;color:var(--ink);background:var(--cream);min-height:110px;resize:vertical;
+  }
+  textarea.rant:focus{outline:2px solid var(--lilac);background:#fff}
+  .mic.recording{background:#c0392b;color:#fff;animation:pulse 1.2s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.65}}
+  .note{border:1.5px solid var(--lilac-soft);border-radius:16px;padding:14px;margin:12px 0;background:#fff}
+  .note .when{font-size:12px;color:var(--muted);margin-bottom:6px}
+  .note .text{line-height:1.55;white-space:pre-wrap}
+  .note.settled{border-color:var(--lilac);background:var(--cream)}
+  .tag{display:inline-block;background:var(--lilac-soft);color:var(--lilac-deep);border-radius:999px;
+    padding:3px 10px;font-size:12px;font-weight:700;margin-left:6px}
+  .note .testimony{margin-top:10px;padding:10px 12px;background:var(--lilac-soft);border-radius:12px;line-height:1.55}
+  .note .actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .note .actions button,.prompt .row button{font-family:inherit}
+  .smallbtn{border:0;border-radius:999px;padding:10px 16px;font-size:14px;font-weight:700;cursor:pointer;
+    background:var(--lilac-soft);color:var(--lilac-deep)}
+  .smallbtn.primary{background:var(--lilac-deep);color:#fff}
+  .smallbtn.danger{background:#fdecec;color:#a33}
+  .dayhead{font-weight:700;color:var(--lilac-deep);margin:18px 0 4px}
+  footer{max-width:520px;margin:0 auto;padding:0 20px 110px;text-align:center;color:var(--muted);font-size:12px;line-height:1.6}
+</style>
+</head>
+<body>
+
+<!-- Onboarding: first open only. Name stays on this phone; no account. -->
+<section id="onboarding" class="fullscreen" aria-label="Welcome to TYJA">
+  <div class="heart" aria-hidden="true">&#10084;</div>
+  <h1>Thank you, <span class="name">Jesus</span></h1>
+  <p>Every hour, on the hour, TYJA will remind you to say it — 24 times a day.
+     First, what is your first name? It stays on your phone only. No account, ever.</p>
+  <input type="text" id="nameInput" placeholder="Your first name" autocomplete="given-name" maxlength="30">
+  <button class="btn btn-primary" id="startBtn">Start TYJA</button>
+  <button class="skip" id="skipNameBtn">Skip — just say &ldquo;Jesus Loves You&rdquo;</button>
+</section>
+
+<!-- Shown when the app is opened by tapping a notification (?from=notification) -->
+<section id="lovesView" class="fullscreen" aria-label="Jesus Loves You">
+  <div class="heart" aria-hidden="true">&#10084;</div>
+  <h1 id="lovesTitle">Jesus Loves You</h1>
+  <p id="lovesSub">Thank you, Jesus.</p>
+  <button class="cross-tap" id="amenBtn" aria-label="Tap the cross to say Amen">
+    <span class="disc" aria-hidden="true">
+      <svg class="cross" viewBox="0 0 80 110" role="img" aria-hidden="true">
+        <defs>
+          <linearGradient id="crossGold" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#f6d58a"/>
+            <stop offset=".48" stop-color="#d9a94f"/>
+            <stop offset="1" stop-color="#a96f24"/>
+          </linearGradient>
+        </defs>
+        <path d="M31 4h18v25h24v18H49v59H31V47H7V29h24z" fill="url(#crossGold)"
+              stroke="#7c4d16" stroke-width="2.5" stroke-linejoin="round"/>
+        <path d="M36 10v90M13 35h54" stroke="#fff3cf" stroke-width="3" stroke-linecap="round" opacity=".65"/>
+      </svg>
+    </span>
+    <span class="label">Tap the cross — Amen</span>
+  </button>
+  <div class="celebration" aria-hidden="true">
+    <div class="clap-stage">
+      <svg class="clap-hands" viewBox="0 0 230 190" aria-hidden="true">
+        <defs>
+          <g id="clapHand">
+            <g fill="#fff3df" stroke="#6d4fa1" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="43" y="34" width="17" height="62" rx="8.5" transform="rotate(-9 51 65)"/>
+              <rect x="63" y="18" width="18" height="76" rx="9" transform="rotate(-3 72 56)"/>
+              <rect x="84" y="22" width="18" height="72" rx="9" transform="rotate(4 93 58)"/>
+              <rect x="104" y="40" width="16" height="55" rx="8" transform="rotate(12 112 67)"/>
+              <path d="M42 88c0-22 16-34 39-34 24 0 39 15 38 39l-3 48c-1 18-15 29-34 29s-33-11-35-29z"/>
+              <path d="M111 91c13-8 25 1 22 14-2 11-14 18-25 15"/>
+            </g>
+            <path d="M48 143h65l3 27H45z" fill="#b79ced" stroke="#6d4fa1" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M60 105c7 6 17 8 27 5M61 124c8 5 18 6 28 3" fill="none"
+                  stroke="#c9b4ef" stroke-width="3.5" stroke-linecap="round"/>
+          </g>
+        </defs>
+        <g class="hand hand-left"><use href="#clapHand"/></g>
+        <g class="hand hand-right"><g transform="translate(230 0) scale(-1 1)"><use href="#clapHand"/></g></g>
+      </svg>
+      <div class="burst">
+        <i style="--x:-112px;--y:-82px;--d:.08s;--r:-28deg;--s:25px;--c:#b79ced">&#10084;</i>
+        <i style="--x:-76px;--y:-112px;--d:.16s;--r:18deg;--s:20px;--c:#d9a94f">&#10022;</i>
+        <i style="--x:-28px;--y:-126px;--d:.05s;--r:-12deg;--s:22px;--c:#e79ac2">&#10084;</i>
+        <i style="--x:28px;--y:-124px;--d:.14s;--r:24deg;--s:20px;--c:#b79ced">&#10022;</i>
+        <i style="--x:78px;--y:-108px;--d:.07s;--r:-18deg;--s:24px;--c:#e79ac2">&#10084;</i>
+        <i style="--x:114px;--y:-76px;--d:.18s;--r:30deg;--s:21px;--c:#d9a94f">&#10022;</i>
+        <i style="--x:-124px;--y:-24px;--d:.2s;--r:16deg;--s:19px;--c:#d9a94f">&#10022;</i>
+        <i style="--x:126px;--y:-20px;--d:.1s;--r:-22deg;--s:20px;--c:#b79ced">&#10084;</i>
+        <i style="--x:-96px;--y:34px;--d:.24s;--r:-30deg;--s:18px;--c:#e79ac2">&#10022;</i>
+        <i style="--x:98px;--y:36px;--d:.22s;--r:26deg;--s:18px;--c:#d9a94f">&#10084;</i>
+      </div>
+      <div class="amen-word">Amen!</div>
+    </div>
+  </div>
+</section>
+
+<main id="app" class="sans">
+  <div class="brand">
+    <div class="logo">T Y J A</div>
+    <div class="tag">Thank You Jesus App</div>
+  </div>
+
+  <!-- HOME -->
+  <section id="view-home" class="view active">
+    <h1 class="big">Thank you,<br><span class="jesus">Jesus</span></h1>
+    <p class="sub">Every hour, on the hour — 00:00 to 23:00, in your own timezone.</p>
+
+    <div id="dailyPrompt" class="prompt" hidden>
+      <h2>A new day &#127749;</h2>
+      <p>What are you thanking Jesus for today? Update your list, or keep yesterday&rsquo;s — nothing is wiped unless you change it.</p>
+      <div class="row">
+        <button class="go" id="promptUpdate">Update my list</button>
+        <button class="keep" id="promptKeep">Keep for today</button>
+      </div>
+    </div>
+
+    <div id="morningCard" class="card summary" hidden>
+      <h2 id="morningTitle">Well done</h2>
+      <p id="morningText"></p>
+      <button class="smallbtn" id="morningOk" style="background:#fff">Amen 🤍</button>
+    </div>
+
+    <div id="sundayCard" class="card summary" hidden>
+      <h2>Your week of thanksgiving</h2>
+      <p id="sundayText"></p>
+    </div>
+
+    <div id="rantPrompt" class="prompt" hidden>
+      <h2>Has Jesus settled it?</h2>
+      <p id="rantPromptText"></p>
+      <div id="rantTestimonyBox" hidden>
+        <textarea class="rant" id="rantTestimony" placeholder="How did He settle it? Tell it here…" style="margin-bottom:10px"></textarea>
+      </div>
+      <div class="row">
+        <button class="go" id="rantYes">Yes, He settled it</button>
+        <button class="keep" id="rantNotYet">Not yet</button>
+      </div>
+    </div>
+
+    <div class="card verse">
+      <div class="ref">Today&rsquo;s thanksgiving Psalm</div>
+      <blockquote id="verseText"></blockquote>
+      <div class="ref" id="verseRef"></div>
+      <p class="src">World English Bible (public domain). A new thanksgiving verse every day.</p>
+    </div>
+
+    <div class="card">
+      <h2>Your thank-yous today</h2>
+      <p id="progressText">You have thanked Jesus 0 of 24 times today.</p>
+      <div class="bar" role="progressbar" aria-label="Thank-yous today" aria-valuemin="0" aria-valuemax="24" id="progressBarWrap">
+        <div class="fillbar" id="progressFill" style="width:0%"></div>
+      </div>
+      <p class="status" id="streakText"></p>
+      <div class="week" id="weekBars" aria-label="Last 7 days"></div>
+      <p class="honest">Pop-ups come 24 times a day. We count your <strong>taps</strong> —
+        each tap is you saying &ldquo;Thank you, Jesus&rdquo;. That is the whole point.
+        No forcing, no shame — one tap is a good day, and 24 is a celebration.</p>
+    </div>
+
+    <div class="card countdown">
+      <div class="time" id="countdown">--:--:--</div>
+      <div class="label" id="countdownLabel">until your next &ldquo;Thank you, Jesus&rdquo;</div>
+    </div>
+
+    <div class="card">
+      <h2>Your hourly words</h2>
+      <p>The wording is locked — TYJA always says &ldquo;Thank you, Jesus&rdquo;. Choose whether it adds one of your own thanksgivings each hour.</p>
+      <div class="switch" role="group" aria-label="Reminder mode">
+        <button id="modeGeneric" aria-pressed="true">Generic</button>
+        <button id="modePersonal" aria-pressed="false">My thanksgivings</button>
+      </div>
+      <p class="status" id="modePreview"></p>
+    </div>
+
+    <div class="card">
+      <h2>Hourly pop-ups</h2>
+      <p id="notifStatus">Checking your phone&rsquo;s permission&hellip;</p>
+      <button class="btn btn-primary" id="enableBtn">Turn on hourly pop-ups</button>
+      <button class="btn btn-soft" id="testBtn">Send me a test pop-up now</button>
+      <p class="honest">Honest note: in this first test version, pop-ups fire on the hour
+        <strong>while TYJA is open</strong> on your phone. Pop-ups when the app is fully
+        closed need one more step (a small free sending service) — that comes next,
+        and we won&rsquo;t pretend otherwise.</p>
+    </div>
+
+    <div class="card">
+      <h2>Your privacy</h2>
+      <p>Your rants, thanksgivings, name and progress stay <strong>on your phone</strong>.
+        They are never sent to a server. Shekinah can only see how many people are
+        actively using TYJA — never your words, never your progress.</p>
+    </div>
+  </section>
+
+  <!-- MY THANKSGIVINGS -->
+  <section id="view-thanks" class="view">
+    <h1 class="big" style="font-size:clamp(32px,9vw,44px)">Today I thank<br><span class="jesus">Jesus</span> for&hellip;</h1>
+    <p class="prefix">Write up to 12 things. Each hour, TYJA says one of them:<br>
+      &ldquo;Thank you, Jesus for &hellip;&rdquo;</p>
+    <div class="card">
+      <div id="thanksList"></div>
+      <button class="btn btn-primary" id="saveThanksBtn">Save my thanksgivings</button>
+      <p class="status">Saved on this phone only. Leave lines blank if you like — TYJA skips the empty ones.</p>
+    </div>
+  </section>
+  <!-- RANT TO JESUS -->
+  <section id="view-rant" class="view">
+    <h1 class="big" style="font-size:clamp(32px,9vw,44px)">Rant to<br><span class="jesus">Jesus</span></h1>
+    <p class="sub">Whatever happened today, tell Him. Speak it or type it — He can take it.</p>
+    <div class="card">
+      <button class="btn btn-primary mic" id="micBtn">🎙 Tap and talk</button>
+      <p class="status" id="micStatus"></p>
+      <textarea class="rant" id="rantText" placeholder="Jesus, today…"></textarea>
+      <button class="btn btn-soft" id="saveRantBtn">Save this rant</button>
+      <p class="honest"><strong>Your rants stay on your phone.</strong> Nobody else can read them —
+        not TYJA, not Shekinah, nobody. They are never sent anywhere.</p>
+    </div>
+    <div class="card">
+      <h2>Your rants</h2>
+      <p>Later, TYJA will gently ask about old rants: <em>Has Jesus settled it?</em>
+        When He does, your answer becomes your testimony.</p>
+      <div id="rantList"></div>
+    </div>
+  </section>
+</main>
+
+<footer class="sans">TYJA — Thank You Jesus App · Free forever, as ministry.<br>
+  Scripture: World English Bible, public domain. Your name, thanksgivings, rants and
+  progress stay on your phone; Shekinah only sees how many people actively use TYJA.</footer>
+
+<nav class="tabs sans" aria-label="TYJA screens">
+  <button id="tabHome" aria-current="page">Home</button>
+  <button id="tabThanks">Thanksgivings</button>
+  <button id="tabRant">Rant to Jesus</button>
+</nav>
+
+<div class="toast sans" id="toast" role="status"></div>
+
+<script>
+'use strict';
+/* TYJA — Thank You Jesus App (prototype v3)
+   Everything personal is stored only on the user's own phone
+   (localStorage, mirrored to IndexedDB for the service worker).
+   No accounts. Pop-ups appear 24 times a day; what TYJA counts is
+   the user's TAPS — each tap is them saying "Thank you, Jesus". */
+
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, fallback){ try{ const v = localStorage.getItem('tyja_' + k);
+    return v === null ? fallback : JSON.parse(v); }catch(e){ return fallback; } },
+  set(k, v){ try{ localStorage.setItem('tyja_' + k, JSON.stringify(v)); }catch(e){} }
+};
+
+let name        = store.get('name', '');
+let mode        = store.get('mode', 'generic');           // 'generic' | 'personal'
+let thanksgivings = store.get('thanksgivings', Array(12).fill(''));
+let rotation    = store.get('rotation', 0);               // next thanksgiving to say
+let taps        = store.get('taps', {});                  // { 'YYYY-MM-DD': [hourSlots tapped] }
+let swRegistration = null;
+
+/* IndexedDB mirror (v3 privacy design).
+   localStorage stays the app's source of truth, but a copy of the few
+   things a notification needs — name, mode, thanksgivings, rotation and
+   daily tap counts — is mirrored into IndexedDB, because the service
+   worker can read IndexedDB but NOT localStorage. That is what lets a
+   future closed-app push be a content-light "wake up" signal (type +
+   hour slot only, no personal text): the service worker reads this
+   mirror on the phone and composes "Thank you, Jesus for …" locally.
+   Personal words never need to sit on a server. Rants are deliberately
+   NOT mirrored — notifications never need them.
+   mirrorToIDB() is called on every change to those fields and once at
+   startup; failures are silent (the app still works, push would fall
+   back to generic "Thank you, Jesus"). */
+let mirrorQueue = Promise.resolve();
+function mirrorToIDB(){
+  const snapshot = {
+    name, mode, thanksgivings: [...thanksgivings], rotation,
+    taps: JSON.parse(JSON.stringify(taps || {}))
+  };
+  mirrorQueue = mirrorQueue.then(() => new Promise(resolve => {
+    try{
+      const open = indexedDB.open('tyja', 1);
+      open.onupgradeneeded = () => open.result.createObjectStore('kv');
+      open.onerror = () => resolve();
+      open.onsuccess = () => {
+        try{
+          const tx = open.result.transaction('kv', 'readwrite');
+          tx.objectStore('kv').put(snapshot, 'profile');
+          tx.oncomplete = tx.onerror = tx.onabort = () => { open.result.close(); resolve(); };
+        }catch(e){ resolve(); }
+      };
+    }catch(e){ resolve(); }
+  }));
+  return mirrorQueue;
+}
+
+/* ---------- helpers ---------- */
+function filledThanks(){ return thanksgivings.map(s => (s||'').trim()).filter(Boolean); }
+function pad(n){ return String(n).padStart(2, '0'); }
+function todayKey(d){ d = d || new Date();
+  return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()); }
+function addDays(d, n){ const c = new Date(d); c.setDate(c.getDate() + n); return c; }
+function keyDaysAgo(n){ return todayKey(addDays(new Date(), -n)); }
+function timesWord(n){ return n + (n === 1 ? ' time' : ' times'); }
+function namePrefix(){ return name ? ', ' + name : ''; }
+function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 3200); }
+
+/* The exact words of the next pop-up. Wording is locked by design. */
+function nextMessage(advance){
+  const list = filledThanks();
+  if (mode === 'personal' && list.length){
+    const item = list[rotation % list.length];
+    if (advance){ rotation = (rotation + 1) % list.length; store.set('rotation', rotation); mirrorToIDB(); }
+    return 'Thank you, Jesus for ' + item;
+  }
+  return 'Thank you, Jesus';
+}
+
+/* Soft chime + vibration while the app is open.
+   (For closed-app notifications, sound/vibration follow the phone's own settings.) */
+let audioCtx = null;
+function chimeAndVibrate(){
+  if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+  try{
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const notes = [523.25, 659.25, 783.99]; // gentle C-E-G
+    notes.forEach((freq, i) => {
+      const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      osc.type = 'sine'; osc.frequency.value = freq;
+      const t = audioCtx.currentTime + i * 0.18;
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.12, t + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
+      osc.connect(gain).connect(audioCtx.destination);
+      osc.start(t); osc.stop(t + 0.75);
+    });
+  }catch(e){ /* sound is a blessing, not a requirement */ }
+}
+
+/* ---------- notifications ---------- */
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+const isStandalone = window.matchMedia('(display-mode: standalone)').matches
+                     || window.navigator.standalone === true;
+
+function refreshNotifUI(){
+  const status = $('notifStatus'), btn = $('enableBtn');
+  if (!('Notification' in window)){
+    if (isIOS && !isStandalone){
+      status.innerHTML = '<strong>iPhone:</strong> first add TYJA to your Home Screen ' +
+        '(Share button &rarr; &ldquo;Add to Home Screen&rdquo;), then open it from there. ' +
+        'Apple only allows pop-ups for home-screen apps (iOS 16.4 or newer).';
+    } else {
+      status.textContent = 'This browser does not support pop-up notifications. ' +
+        'Try Chrome on Android, or add TYJA to your Home Screen.';
+    }
+    btn.disabled = true; btn.textContent = 'Pop-ups not available here yet';
+    return;
+  }
+  if (Notification.permission === 'granted'){
+    status.innerHTML = '<strong>Pop-ups are on.</strong> TYJA will say &ldquo;Thank you, Jesus&rdquo; ' +
+      'on the hour while the app is open. Sound and vibration follow your phone&rsquo;s settings.';
+    btn.disabled = true; btn.textContent = 'Hourly pop-ups are on ✓';
+  } else if (Notification.permission === 'denied'){
+    status.innerHTML = '<strong>Pop-ups are blocked</strong> in your phone/browser settings. ' +
+      'To allow them: open your browser settings &rarr; Site settings &rarr; Notifications ' +
+      '&rarr; allow this site. TYJA cannot override that — no app can.';
+    btn.disabled = true; btn.textContent = 'Blocked in phone settings';
+  } else {
+    status.textContent = 'Tap below and allow notifications, so TYJA can pop up every hour.';
+    btn.disabled = false; btn.textContent = 'Turn on hourly pop-ups';
+  }
+}
+
+async function firePopUp(isTest){
+  const message = nextMessage(true);
+  chimeAndVibrate();
+  if ('Notification' in window && Notification.permission === 'granted' && swRegistration){
+    try{
+      await swRegistration.showNotification(message, {
+        body: 'Tap to open TYJA',
+        icon: 'icons/icon-192.png',
+        badge: 'icons/icon-192.png',
+        tag: 'tyja-hourly',
+        renotify: true,
+        vibrate: [200, 100, 200],
+        data: { url: './?from=notification' + (isTest
+          ? '&test=1'
+          : '&slot=' + new Date().getHours() + '&date=' + todayKey()) }
+      });
+      if (isTest) toast('Test pop-up sent — check your notifications 🤍');
+      return;
+    }catch(e){ /* fall through to in-app preview */ }
+  }
+  // No permission (or no service worker): show an honest in-app preview instead.
+  showLoves(message, isTest
+    ? 'That was a preview inside the app. Turn on pop-ups above to get the real hourly notification.'
+    : null);
+}
+
+/* ---------- Jesus Loves You screen ---------- */
+function showLoves(subtitle, note){
+  $('lovesTitle').innerHTML = name
+    ? 'Jesus Loves You, <span class="name">' + escapeHtml(name) + '</span>'
+    : 'Jesus Loves You';
+  $('lovesSub').textContent = note || subtitle || 'Thank you, Jesus.';
+  $('lovesView').classList.remove('celebrating');
+  $('amenBtn').disabled = false;
+  $('lovesView').classList.add('active');
+}
+function escapeHtml(s){ return s.replace(/[&<>"']/g,
+  c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* One tap on the cross says Amen: clapping celebration, then back home.
+   The hourly thank-you was already counted by the pop-up tap itself;
+   this cross tap is only the Amen/close and never counts again. */
+(function(){
+  const btn = $('amenBtn');
+  const view = $('lovesView');
+  let celebrating = false;
+  btn.addEventListener('click', () => {
+    if (celebrating) return;
+    celebrating = true;
+    btn.disabled = true;
+    view.classList.add('celebrating');
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setTimeout(() => {
+      view.classList.remove('active', 'celebrating');
+      history.replaceState(null, '', location.pathname);
+      btn.disabled = false;
+      celebrating = false;
+    }, reduced ? 300 : 1550);
+  });
+})();
+
+/* ---------- onboarding ---------- */
+function finishOnboarding(){
+  name = $('nameInput').value.trim().slice(0, 30);
+  store.set('name', name); store.set('onboarded', true); mirrorToIDB();
+  $('onboarding').classList.remove('active');
+  toast(name ? 'Welcome, ' + name + ' 🤍' : 'Welcome to TYJA 🤍');
+}
+$('startBtn').addEventListener('click', finishOnboarding);
+$('skipNameBtn').addEventListener('click', () => { $('nameInput').value = ''; finishOnboarding(); });
+$('nameInput').addEventListener('keydown', e => { if (e.key === 'Enter') finishOnboarding(); });
+if (!store.get('onboarded', false)) $('onboarding').classList.add('active');
+
+/* ---------- views / tabs ---------- */
+function showView(which){
+  ['home','thanks','rant'].forEach(v =>
+    $('view-' + v).classList.toggle('active', v === which));
+  [['tabHome','home'],['tabThanks','thanks'],['tabRant','rant']].forEach(([id, v]) => {
+    if (v === which) $(id).setAttribute('aria-current', 'page');
+    else $(id).removeAttribute('aria-current');
+  });
+  window.scrollTo({top: 0});
+}
+$('tabHome').addEventListener('click', () => showView('home'));
+$('tabThanks').addEventListener('click', () => showView('thanks'));
+$('tabRant').addEventListener('click', () => showView('rant'));
+
+/* ---------- mode switch ---------- */
+function refreshModeUI(){
+  $('modeGeneric').setAttribute('aria-pressed', mode === 'generic');
+  $('modePersonal').setAttribute('aria-pressed', mode === 'personal');
+  const list = filledThanks();
+  $('modePreview').textContent = mode === 'personal'
+    ? (list.length
+        ? 'Next pop-up: “' + nextMessage(false) + '” — rotating through your ' + list.length + '.'
+        : 'Your list is empty, so TYJA will just say “Thank you, Jesus”. Add your thanksgivings below.')
+    : 'Every pop-up says simply: “Thank you, Jesus”.';
+}
+$('modeGeneric').addEventListener('click', () => { mode = 'generic'; store.set('mode', mode); mirrorToIDB(); refreshModeUI(); });
+$('modePersonal').addEventListener('click', () => {
+  mode = 'personal'; store.set('mode', mode); mirrorToIDB(); refreshModeUI();
+  if (!filledThanks().length) showView('thanks');
+});
+
+/* ---------- thanksgivings (12 lines) ---------- */
+(function buildThanksInputs(){
+  const wrap = $('thanksList');
+  for (let i = 0; i < 12; i++){
+    const row = document.createElement('div'); row.className = 'thanks-row';
+    const n = document.createElement('div'); n.className = 'n'; n.textContent = i + 1;
+    const input = document.createElement('input');
+    input.type = 'text'; input.maxLength = 120;
+    input.placeholder = i === 0 ? 'e.g. waking me up today' : 'Thank you, Jesus for…';
+    input.value = thanksgivings[i] || '';
+    input.setAttribute('aria-label', 'Thanksgiving ' + (i + 1));
+    row.append(n, input); wrap.appendChild(row);
+  }
+})();
+$('saveThanksBtn').addEventListener('click', () => {
+  thanksgivings = Array.from($('thanksList').querySelectorAll('input')).map(i => i.value.trim());
+  store.set('thanksgivings', thanksgivings); mirrorToIDB();
+  store.set('lastPromptDate', todayKey());
+  $('dailyPrompt').hidden = true;
+  refreshModeUI();
+  toast(filledThanks().length
+    ? 'Saved 🤍 TYJA will rotate through your ' + filledThanks().length + ' thanksgivings.'
+    : 'Saved. TYJA will say “Thank you, Jesus” each hour.');
+  showView('home');
+});
+
+/* ---------- daily prompt to change thanksgivings ---------- */
+(function dailyPrompt(){
+  const last = store.get('lastPromptDate', '');
+  if (store.get('onboarded', false) && last !== todayKey() && filledThanks().length){
+    $('dailyPrompt').hidden = false;
+  }
+})();
+$('promptUpdate').addEventListener('click', () => {
+  store.set('lastPromptDate', todayKey()); $('dailyPrompt').hidden = true; showView('thanks');
+});
+$('promptKeep').addEventListener('click', () => {
+  store.set('lastPromptDate', todayKey()); $('dailyPrompt').hidden = true;
+  toast('Keeping your list for today 🤍');
+});
+
+/* ---------- countdown + on-the-hour firing (while app is open) ---------- */
+let lastHourSeen = new Date().getHours();
+function tick(){
+  const now = new Date();
+  const next = new Date(now); next.setMinutes(0, 0, 0); next.setHours(now.getHours() + 1);
+  const diff = Math.max(0, next - now);
+  const h = Math.floor(diff / 3600000), m = Math.floor(diff % 3600000 / 60000),
+        s = Math.floor(diff % 60000 / 1000);
+  $('countdown').textContent =
+    String(h).padStart(2,'0') + ':' + String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
+  $('countdownLabel').textContent = 'until ' +
+    next.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}) +
+    ' — your next “Thank you, Jesus”';
+  if (now.getHours() !== lastHourSeen){          // crossed an on-the-hour mark
+    lastHourSeen = now.getHours();
+    firePopUp(false);
+    if (now.getHours() === 7) morningSummaryNotification();
+    if (now.getHours() === 0){ renderVerse(); refreshProgress(); refreshSummaries(); }
+  }
+}
+setInterval(tick, 1000); tick();
+
+/* ================= v2 ================= */
+
+/* ----- 1. Daily thanksgiving Psalm -----
+   Thanksgiving/praise only — no war, enemies, lament or prayer-for-help.
+   Text: World English Bible (public domain), verified against the WEB
+   Psalms text (eBible.org / Project Gutenberg #8246). One verse per day,
+   chosen by date so everyone sees the same verse on the same local date. */
+const VERSES = [
+  ['Psalm 9:1', 'I will give thanks to Yahweh with my whole heart. I will tell of all your marvelous works.'],
+  ['Psalm 28:7', 'Yahweh is my strength and my shield. My heart has trusted in him, and I am helped. Therefore my heart greatly rejoices. With my song I will thank him.'],
+  ['Psalm 30:12', 'To the end that my heart may sing praise to you, and not be silent. Yahweh my God, I will give thanks to you forever!'],
+  ['Psalm 34:1', 'I will bless Yahweh at all times. His praise will always be in my mouth.'],
+  ['Psalm 50:14', 'Offer to God the sacrifice of thanksgiving. Pay your vows to the Most High.'],
+  ['Psalm 57:9', 'I will give thanks to you, Lord, among the peoples. I will sing praises to you among the nations.'],
+  ['Psalm 63:4', 'So I will bless you while I live. I will lift up my hands in your name.'],
+  ['Psalm 69:30', 'I will praise the name of God with a song, and will magnify him with thanksgiving.'],
+  ['Psalm 75:1', 'We give thanks to you, God. We give thanks, for your Name is near. Men tell about your wondrous works.'],
+  ['Psalm 92:1', 'It is a good thing to give thanks to Yahweh, to sing praises to your name, Most High;'],
+  ['Psalm 95:2', "Let's come before his presence with thanksgiving. Let's extol him with songs!"],
+  ['Psalm 100:4', 'Enter into his gates with thanksgiving, into his courts with praise. Give thanks to him, and bless his name.'],
+  ['Psalm 103:1', 'Praise Yahweh, my soul! All that is within me, praise his holy name!'],
+  ['Psalm 105:1', 'Give thanks to Yahweh! Call on his name! Make his doings known among the peoples.'],
+  ['Psalm 106:1', 'Praise Yahweh! Give thanks to Yahweh, for he is good, for his loving kindness endures forever.'],
+  ['Psalm 107:1', 'Give thanks to Yahweh, for he is good, for his loving kindness endures forever.'],
+  ['Psalm 107:8', 'Let them praise Yahweh for his loving kindness, for his wonderful works to the children of men!'],
+  ['Psalm 107:22', 'Let them offer the sacrifices of thanksgiving, and declare his works with singing.'],
+  ['Psalm 111:1', 'Praise Yah! I will give thanks to Yahweh with my whole heart, in the council of the upright, and in the congregation.'],
+  ['Psalm 113:3', "From the rising of the sun to the going down of the same, Yahweh's name is to be praised."],
+  ['Psalm 118:1', 'Give thanks to Yahweh, for he is good, for his loving kindness endures forever.'],
+  ['Psalm 118:24', 'This is the day that Yahweh has made. We will rejoice and be glad in it!'],
+  ['Psalm 118:28', 'You are my God, and I will give thanks to you. You are my God, I will exalt you.'],
+  ['Psalm 119:62', 'At midnight I will rise to give thanks to you, because of your righteous ordinances.'],
+  ['Psalm 136:1', 'Give thanks to Yahweh, for he is good; for his loving kindness endures forever.'],
+  ['Psalm 136:26', 'Oh give thanks to the God of heaven; for his loving kindness endures forever.'],
+  ['Psalm 138:1', 'I will give you thanks with my whole heart. Before the gods, I will sing praises to you.'],
+  ['Psalm 139:14', 'I will give thanks to you, for I am fearfully and wonderfully made. Your works are wonderful. My soul knows that very well.'],
+  ['Psalm 145:2', 'Every day I will praise you. I will extol your name forever and ever.'],
+  ['Psalm 145:10', 'All your works will give thanks to you, Yahweh. Your saints will extol you.'],
+  ['Psalm 146:2', 'While I live, I will praise Yahweh. I will sing praises to my God as long as I exist.'],
+  ['Psalm 147:1', 'Praise Yah, for it is good to sing praises to our God; for it is pleasant and fitting to praise him.'],
+  ['Psalm 149:1', 'Praise Yahweh! Sing to Yahweh a new song, his praise in the assembly of the saints.'],
+  ['Psalm 150:6', 'Let everything that has breath praise Yah! Praise Yah!']
+];
+function verseForDate(d){
+  d = d || new Date();
+  const dayNumber = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
+  return VERSES[((dayNumber % VERSES.length) + VERSES.length) % VERSES.length];
+}
+function renderVerse(){
+  const [ref, text] = verseForDate();
+  $('verseText').textContent = '“' + text + '”';
+  $('verseRef').textContent = ref;
+}
+
+/* ----- 2. Streaks, progress, summaries -----
+   taps: { 'YYYY-MM-DD': [hourSlots tapped] } in localStorage only.
+   A day counts toward the streak with at least one tapped thank-you —
+   gentle, no forcing. Full 24 is celebrated, never required. */
+function countFor(key){ return (taps[key] || []).length; }
+function recordTap(dateKey, slot){
+  if (slot < 0 || slot > 23) return false;
+  taps[dateKey] = taps[dateKey] || [];
+  if (taps[dateKey].includes(slot)) return false;
+  taps[dateKey].push(slot);
+  store.set('taps', taps); mirrorToIDB();
+  refreshProgress();
+  return true;
+}
+function currentStreak(){
+  let streak = 0, offset = countFor(todayKey()) > 0 ? 0 : 1;
+  while (countFor(keyDaysAgo(offset)) > 0){ streak++; offset++; }
+  return streak;
+}
+function refreshProgress(){
+  const n = countFor(todayKey());
+  $('progressText').textContent =
+    'You have thanked Jesus ' + n + ' of 24 times today.' +
+    (n === 24 ? ' All 24 — well done' + namePrefix() + '! Jesus is proud of you. 🎉' : '');
+  $('progressFill').style.width = (n / 24 * 100) + '%';
+  $('progressBarWrap').setAttribute('aria-valuenow', n);
+  const s = currentStreak();
+  $('streakText').textContent = s > 0
+    ? '🔥 ' + s + '-day streak — you have thanked Jesus every day for ' + timesWord(s) + ' running.'
+    : 'Tap your next hourly pop-up to start today’s streak.';
+  const wrap = $('weekBars'); wrap.innerHTML = '';
+  const letters = ['S','M','T','W','T','F','S'];
+  for (let i = 6; i >= 0; i--){
+    const d = addDays(new Date(), -i), c = countFor(todayKey(d));
+    const day = document.createElement('div'); day.className = 'day';
+    const col = document.createElement('div');
+    col.className = 'col' + (c > 0 ? ' on' : '');
+    col.style.height = Math.max(4, c / 24 * 44) + 'px';
+    col.title = todayKey(d) + ': ' + timesWord(c);
+    day.append(col, document.createTextNode(letters[d.getDay()] + ' ' + c));
+    wrap.appendChild(day);
+  }
+}
+function yesterdayMessage(){
+  const n = countFor(keyDaysAgo(1));
+  if (n === 0) return 'Good morning' + namePrefix() +
+    '. Yesterday was quiet — today is a fresh chance to thank Jesus. He loves you, and He is proud of you for starting again.';
+  return 'Well done' + namePrefix() + '. You thanked Jesus ' + timesWord(n) +
+    ' yesterday.' + (n === 24 ? ' Every single hour!' : '') + ' Jesus is proud of you.';
+}
+function weekTotal(){ // Monday–Sunday of the current week
+  const now = new Date();
+  const monday = addDays(now, -((now.getDay() + 6) % 7));
+  let total = 0;
+  for (let i = 0; i < 7; i++) total += countFor(todayKey(addDays(monday, i)));
+  return total;
+}
+function refreshSummaries(){
+  // Morning motivation on first open of a new day (only if they've used TYJA before).
+  const seenBefore = store.get('lastOpenDate', '');
+  if (store.get('onboarded', false) && seenBefore && seenBefore !== todayKey() &&
+      store.get('morningShownDate', '') !== todayKey()){
+    $('morningText').textContent = yesterdayMessage();
+    $('morningCard').hidden = false;
+  }
+  store.set('lastOpenDate', todayKey());
+  // Sunday weekly summary card.
+  if (new Date().getDay() === 0){
+    const n = weekTotal();
+    $('sundayText').textContent = n === 0
+      ? 'A new week starts tomorrow' + namePrefix() + '. Jesus loves you — let’s thank Him together this week.'
+      : 'Well done' + namePrefix() + '. You thanked Jesus ' + timesWord(n) +
+        ' this week. Jesus is proud of you.';
+    $('sundayCard').hidden = false;
+  } else {
+    $('sundayCard').hidden = true;
+  }
+}
+$('morningOk').addEventListener('click', () => {
+  store.set('morningShownDate', todayKey());
+  $('morningCard').hidden = true;
+});
+/* While TYJA is open at 7:00am, the morning summary also arrives as a
+   notification. As a closed-app notification it needs the future push
+   sender, like the hourly pop-ups — see README. */
+async function morningSummaryNotification(){
+  if (store.get('morningNotifDate', '') === todayKey()) return;
+  store.set('morningNotifDate', todayKey());
+  if ('Notification' in window && Notification.permission === 'granted' && swRegistration){
+    try{
+      await swRegistration.showNotification('Well done' + namePrefix() + ' 🤍', {
+        body: yesterdayMessage(),
+        icon: 'icons/icon-192.png', badge: 'icons/icon-192.png',
+        tag: 'tyja-morning', vibrate: [200, 100, 200],
+        data: { url: './' }
+      });
+    }catch(e){ /* the in-app card still shows it */ }
+  }
+}
+
+/* ----- 3. Rant to Jesus (voice-to-text side notes) -----
+   Notes live ONLY on this phone (localStorage). Nothing is sent anywhere.
+   Speech uses the phone/browser's own recognition where available;
+   typing always works. (No audio files are stored — words only, so
+   nothing heavy or private piles up on the phone.) */
+let rants = store.get('rants', []); // {id, ts, text, settled, testimony, lastPrompted}
+function saveRants(){ store.set('rants', rants); }
+function dayLabel(ts){
+  const d = new Date(ts);
+  if (todayKey(d) === todayKey()) return 'Today';
+  if (todayKey(d) === keyDaysAgo(1)) return 'Yesterday';
+  return d.toLocaleDateString([], {weekday: 'long', day: 'numeric', month: 'long'});
+}
+function renderRants(){
+  const wrap = $('rantList'); wrap.innerHTML = '';
+  if (!rants.length){
+    wrap.innerHTML = '<p class="status">No rants yet. When today is heavy, bring it here.</p>';
+    return;
+  }
+  let lastDay = '';
+  [...rants].sort((a, b) => b.ts - a.ts).forEach(r => {
+    const label = dayLabel(r.ts);
+    if (label !== lastDay){
+      lastDay = label;
+      const h = document.createElement('div'); h.className = 'dayhead'; h.textContent = label;
+      wrap.appendChild(h);
+    }
+    const note = document.createElement('div');
+    note.className = 'note' + (r.settled ? ' settled' : '');
+    const when = document.createElement('div'); when.className = 'when';
+    when.textContent = new Date(r.ts).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
+    if (r.settled){
+      const tag = document.createElement('span'); tag.className = 'tag';
+      tag.textContent = '💜 Settled'; when.appendChild(tag);
+    }
+    const text = document.createElement('div'); text.className = 'text'; text.textContent = r.text;
+    note.append(when, text);
+    if (r.settled && r.testimony){
+      const t = document.createElement('div'); t.className = 'testimony';
+      t.textContent = 'How He settled it: ' + r.testimony;
+      note.appendChild(t);
+    }
+    const actions = document.createElement('div'); actions.className = 'actions';
+    const del = document.createElement('button');
+    del.className = 'smallbtn danger'; del.textContent = 'Delete';
+    del.addEventListener('click', () => {
+      if (confirm('Delete this rant from your phone? It cannot be recovered.')){
+        rants = rants.filter(x => x.id !== r.id); saveRants(); renderRants(); refreshRantPrompt();
+      }
+    });
+    actions.appendChild(del);
+    note.appendChild(actions);
+    wrap.appendChild(note);
+  });
+}
+$('saveRantBtn').addEventListener('click', () => {
+  const text = $('rantText').value.trim();
+  if (!text){ toast('Say or type something first 🤍'); return; }
+  rants.push({id: Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+              ts: Date.now(), text, settled: false, testimony: '', lastPrompted: ''});
+  saveRants(); $('rantText').value = ''; renderRants();
+  toast('Saved on your phone 🤍 Jesus heard you.');
+});
+/* Voice-to-text */
+(function voice(){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const btn = $('micBtn'), status = $('micStatus');
+  if (!SR){
+    btn.disabled = true;
+    btn.textContent = '🎙 Voice typing not available on this phone';
+    status.textContent = 'This phone/browser does not offer voice-to-text inside web apps ' +
+      '(common on iPhones). No wahala — just type your rant below, or use your keyboard’s microphone button.';
+    return;
+  }
+  status.textContent = 'Tap, talk about your day, tap again to stop. Your words appear below — edit them before saving.';
+  let rec = null, listening = false;
+  btn.addEventListener('click', () => {
+    if (listening){ rec.stop(); return; }
+    rec = new SR();
+    rec.lang = navigator.language || 'en';
+    rec.interimResults = true;
+    rec.continuous = true;
+    const base = $('rantText').value ? $('rantText').value.replace(/\s+$/, '') + ' ' : '';
+    rec.onresult = e => {
+      let finalText = '', interim = '';
+      for (const res of e.results){
+        if (res.isFinal) finalText += res[0].transcript;
+        else interim += res[0].transcript;
+      }
+      $('rantText').value = base + finalText + interim;
+    };
+    rec.onerror = e => {
+      status.textContent = e.error === 'not-allowed'
+        ? 'Microphone permission was refused. Allow the microphone in your browser settings, or just type below.'
+        : 'Voice typing stopped (' + e.error + '). You can tap to try again, or type below.';
+    };
+    rec.onend = () => {
+      listening = false; btn.classList.remove('recording');
+      btn.textContent = '🎙 Tap and talk';
+    };
+    try{
+      rec.start(); listening = true;
+      btn.classList.add('recording'); btn.textContent = '⏹ Listening… tap to stop';
+    }catch(e){ status.textContent = 'Could not start the microphone. Typing below always works.'; }
+  });
+})();
+/* Gentle follow-up: oldest unsettled rant from a previous day, asked
+   at most once a day — never nagging. */
+let promptRantId = null;
+function refreshRantPrompt(){
+  const candidate = [...rants]
+    .filter(r => !r.settled && todayKey(new Date(r.ts)) < todayKey() &&
+                 r.lastPrompted !== todayKey())
+    .sort((a, b) => a.ts - b.ts)[0];
+  if (!candidate){ $('rantPrompt').hidden = true; promptRantId = null; return; }
+  promptRantId = candidate.id;
+  $('rantPromptText').textContent =
+    'You ranted to Jesus ' + dayLabel(candidate.ts).toLowerCase() + ': “' +
+    (candidate.text.length > 140 ? candidate.text.slice(0, 140) + '…' : candidate.text) +
+    '” Has Jesus settled it?';
+  $('rantTestimonyBox').hidden = true;
+  $('rantYes').textContent = 'Yes, He settled it';
+  $('rantPrompt').hidden = false;
+}
+$('rantYes').addEventListener('click', () => {
+  if ($('rantTestimonyBox').hidden){
+    $('rantTestimonyBox').hidden = false;
+    $('rantYes').textContent = 'Save my testimony 💜';
+    $('rantTestimony').focus();
+    return;
+  }
+  const r = rants.find(x => x.id === promptRantId);
+  if (r){
+    r.settled = true;
+    r.testimony = $('rantTestimony').value.trim();
+    saveRants(); renderRants();
+    toast('Testimony saved 💜 Thank you, Jesus!');
+  }
+  $('rantTestimony').value = '';
+  refreshRantPrompt();
+});
+$('rantNotYet').addEventListener('click', () => {
+  const r = rants.find(x => x.id === promptRantId);
+  if (r){ r.lastPrompted = todayKey(); saveRants(); }
+  $('rantPrompt').hidden = true;
+  toast('Okay. Jesus is still on it 🤍');
+});
+
+/* ---------- buttons ---------- */
+$('enableBtn').addEventListener('click', async () => {
+  if (!('Notification' in window)) return;
+  try{ await Notification.requestPermission(); }catch(e){}
+  refreshNotifUI();
+  if (Notification.permission === 'granted') firePopUp(true);
+});
+$('testBtn').addEventListener('click', () => firePopUp(true));
+
+/* ---------- opened from a notification? ----------
+   Tapping the hourly pop-up is how a thank-you is counted (once per hour
+   slot). Test pop-ups are marked test=1 and never inflate the count. */
+(function landedFromNotification(){
+  const q = new URLSearchParams(location.search);
+  if (q.get('from') !== 'notification') return;
+  if (q.get('test') === '1'){
+    showLoves(nextMessage(false),
+      'That was a test pop-up, so it does not count toward your 24. The real hourly ones will.');
+    return;
+  }
+  const slot = parseInt(q.get('slot'), 10);
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(q.get('date') || '') ? q.get('date') : todayKey();
+  const counted = recordTap(date, isNaN(slot) ? new Date().getHours() : slot);
+  const todayCount = countFor(todayKey());
+  showLoves(nextMessage(false),
+    (counted ? 'Your tap counted 🤍 ' : 'You already tapped this hour 🤍 ') +
+    'You have thanked Jesus ' + timesWord(todayCount) + ' today.');
+})();
+
+/* ---------- service worker (offline shell + notifications + future push) ---------- */
+if ('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js')
+    .then(reg => { swRegistration = reg; })
+    .catch(() => { /* app still works without it, minus real notifications */ });
+}
+
+refreshModeUI();
+refreshNotifUI();
+renderVerse();
+refreshProgress();
+refreshSummaries();
+renderRants();
+refreshRantPrompt();
+mirrorToIDB(); // keep the service-worker mirror fresh on every open
+</script>
+</body>
+</html>
