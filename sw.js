@@ -20,7 +20,7 @@
    so the tap registers for the right hour. */
 
 const root = (typeof self !== 'undefined') ? self : globalThis;
-const CACHE = 'tyja-v4';
+const CACHE = 'tyja-v5';
 const SHELL = [
   './',
   './index.html',
