@@ -1,10 +1,18 @@
 # TYJA — Thank You Jesus App
 
+**Live app:** https://sheky20.github.io/tyja/
+**Created by:** Shekinah Avagah · © 2026 Shekinah Avagah. All rights reserved.
+TYJA is the intellectual property of Shekinah Avagah.
+
 A simple web app (PWA) people save to their phone home screen. No Play Store,
-no accounts, free forever. Every hour, on the hour, 00:00–23:00 in the user's
-own timezone, it says: **"Thank you, Jesus"** — or, in personal mode,
-"Thank you, Jesus for …" with one of the user's own thanksgivings (up to 12,
-rotating). Tapping the pop-up opens a full-screen "Jesus Loves You, {name}".
+no accounts, free forever as ministry. Every hour, on the hour, 00:00–23:00 in
+the user's own timezone, it says: **"Thank you, Jesus"** — or, in personal
+mode, "Thank you, Jesus for …" with one of the user's own thanksgivings (up
+to 12, rotating). Tapping the pop-up opens a full-screen
+"Jesus Loves You, {name}"; one tap on the cross plays a clapping celebration.
+TYJA also gives a daily thanksgiving Psalm, tap-counted streaks with morning
+and Sunday encouragement, and a private voice-to-text "Rant to Jesus" journal
+that later asks, "Has Jesus settled it?"
 
 ## Files
 
@@ -171,27 +179,20 @@ as a switch.
   opened from there (iOS 16.4 or newer). Android works in Chrome and best
   when installed.
 
-## Next step for real hourly background pop-ups (needs Shekinah's approval)
+## Roadmap: real hourly background pop-ups
 
-1. **Free hosting for the app itself** — e.g. GitHub Pages or Cloudflare Pages
-   on a free subdomain (no paid domain needed to start). Needs: approval to
-   push this folder to her GitHub (sheky20) and switch Pages on, or to create
-   a free Cloudflare account.
-2. **A small free push-sending service** — e.g. a Cloudflare Worker (free
-   tier) with a scheduled trigger that runs hourly, holds only each
-   phone's anonymous push subscription + timezone + last-active time,
-   and sends a content-light wake-up push at each user's local
-   on-the-hour (the phone writes the actual words — see v3 above). It
-   also powers Shekinah's admin counts and, behind her private login,
-   the real feature switches/announcements. Needs: approval to create
-   that free account/service and store those subscriptions.
-3. Then test on a real Android and a real iPhone with the app closed.
+TYJA is live on GitHub Pages at https://sheky20.github.io/tyja/ (public
+repository, free hosting). The next step is a small free push-sending
+service — e.g. a Cloudflare Worker with an hourly scheduled trigger —
+that holds only each phone's anonymous push subscription + timezone +
+last-active time, and sends a content-light wake-up push at each user's
+local on-the-hour (the phone writes the actual words — see v3 above).
+It will also power the admin active-user counts and, behind Shekinah's
+private login, real feature switches and announcements. Then: test on a
+real Android and a real iPhone with the app fully closed.
 
-**Hosting approval is still pending** — nothing here is deployed, and
-the admin preview shows dashes, not numbers, until TYJA is hosted.
-
-Until step 2 exists, do not promise users closed-app hourly pop-ups — the
-prototype UI already says this plainly.
+Until that sender exists, TYJA does not promise closed-app hourly
+pop-ups — the app UI already says this plainly.
 
 ## Trying it locally
 
