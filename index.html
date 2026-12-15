@@ -999,7 +999,7 @@ async function initBackend(){
     applyFeatureFlags();
     licensedVersions = new Set(
       (data.licensedBible && data.licensedBible.versions) || []);
-    if ((deepVersion === 'AMP' || deepVersion === 'MSG') &&
+    if (['AMP','MSG','NLT'].includes(deepVersion) &&
         !licensedVersions.has(deepVersion)) deepVersion = 'BSB';
     renderVersionRow();
     const ann = data.announcement;
@@ -1775,7 +1775,8 @@ const BIBLE_VERSIONS = [
   {id: 'eng_asv', label: 'ASV',  name: 'American Standard Version (1901)'},
   {id: 'eng_bbe', label: 'BBE',  name: 'Bible in Basic English'},
   {id: 'AMP', label: 'AMP', name: 'Amplified Bible', licensed: true},
-  {id: 'MSG', label: 'MSG', name: 'The Message', licensed: true}
+  {id: 'MSG', label: 'MSG', name: 'The Message', licensed: true},
+  {id: 'NLT', label: 'NLT', name: 'New Living Translation', licensed: true}
 ];
 const BIBLE_BOOKS = [
   ['GEN','Genesis',['gen','ge','gn']],['EXO','Exodus',['exod','ex','exo']],
@@ -1862,7 +1863,7 @@ function parseReference(input){
 
 let deepVersion = store.get('bibleVersion', 'BSB');
 if (!BIBLE_VERSIONS.some(v => v.id === deepVersion)) deepVersion = 'BSB';
-if ((deepVersion === 'AMP' || deepVersion === 'MSG') && !TYJA_BACKEND_URL) deepVersion = 'BSB';
+if (['AMP','MSG','NLT'].includes(deepVersion) && !TYJA_BACKEND_URL) deepVersion = 'BSB';
 let deepCurrent = null;        // {book, chapter, verse}
 let deepTrail = [];            // previous references, for Back
 

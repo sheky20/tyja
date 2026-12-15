@@ -97,7 +97,7 @@ async function getFeatures(env) {
 }
 function licensedBibleStatus(env) {
   const configured = Boolean(env.API_BIBLE_KEY);
-  return { configured, versions: configured ? ['AMP', 'MSG', 'KJV'] : [] };
+  return { configured, versions: configured ? ['AMP', 'MSG', 'NLT', 'KJV'] : [] };
 }
 
 async function timingSafeEqual(a, b) {
@@ -118,7 +118,7 @@ async function isAdmin(request, env) {
   return token.length > 0 && timingSafeEqual(token, env.ADMIN_TOKEN);
 }
 
-/* ---------------- API.Bible proxy (licensed AMP/MSG/KJV) ----------------
+/* ---------------- API.Bible proxy (licensed AMP/MSG/NLT/KJV) ----------------
    The API key lives only in the Worker secret API_BIBLE_KEY. Bible IDs are
    discovered from /bibles (matched by abbreviation) and cached per isolate,
    so no edition ID is hard-coded wrong. Attribution + FUMS token are
@@ -138,7 +138,7 @@ async function bibleIdFor(env, version, fetchImpl) {
   for (const bible of data.data || []) {
     const abbr = String(bible.abbreviation || '').toUpperCase();
     const lang = bible.language && bible.language.id;
-    if (['AMP', 'MSG', 'KJV'].includes(abbr) && (!lang || lang === 'eng') &&
+    if (['AMP', 'MSG', 'NLT', 'KJV'].includes(abbr) && (!lang || lang === 'eng') &&
         !ids[abbr]) ids[abbr] = bible.id;
   }
   bibleIdCache = { at: Date.now(), ids };
@@ -146,7 +146,7 @@ async function bibleIdFor(env, version, fetchImpl) {
 }
 
 async function handleBible(request, env, version, reference, fetchImpl) {
-  if (!['AMP', 'MSG', 'KJV'].includes(version)) {
+  if (!['AMP', 'MSG', 'NLT', 'KJV'].includes(version)) {
     return json(request, 404, { error: 'unknown version' });
   }
   if (!env.API_BIBLE_KEY) {
