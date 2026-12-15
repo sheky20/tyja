@@ -5,75 +5,66 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>TYJA Admin — preview</title>
 <meta name="description" content="TYJA admin preview: active users and feature switches.">
-<meta name="theme-color" content="#b79ced">
+<meta name="theme-color" content="#ffffff">
 <link rel="icon" href="icons/icon-192.png">
 <style>
   :root{
-    --cream:#fff8ec; --cream-2:#fff1dc; --lilac:#b79ced; --lilac-soft:#e6dcfb;
-    --lilac-deep:#6d4fa1; --ink:#3d2c56; --muted:#7a6a96; --white:#ffffff;
-    --radius:22px; --shadow:0 10px 30px rgba(109,79,161,.16);
+    --pink:#ffb7d5; --pink-soft:#fff0f6; --grey-soft:#f4f4f5; --grey-wash:#fafafa;
+    --ink:#111111; --muted:#6b6b6b; --white:#fff;
+    --hairline:rgba(17,17,17,.10); --radius:26px;
+    --shadow:0 1px 2px rgba(17,17,17,.04),0 16px 40px -20px rgba(17,17,17,.28);
   }
-  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;padding:0}
-  body{
-    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
-    color:var(--ink);
-    background:linear-gradient(180deg,var(--cream) 0%,var(--lilac-soft) 100%);
-    min-height:100dvh;
-  }
-  main{max-width:640px;margin:0 auto;padding:24px 20px 60px}
-  .brand{text-align:center;margin:10px 0 4px}
-  .brand .logo{font-size:15px;letter-spacing:.35em;color:var(--lilac-deep);font-weight:700}
-  .brand .tag{font-size:13px;color:var(--muted);margin-top:2px}
-  h1{font-family:Georgia,'Times New Roman',serif;font-size:clamp(32px,9vw,44px);
-     text-align:center;margin:22px 0 8px;line-height:1.12}
-  h1 .jesus{color:var(--lilac-deep);font-style:italic}
-  .banner{
-    background:linear-gradient(135deg,var(--lilac-deep),var(--lilac));color:#fff;
-    border-radius:var(--radius);padding:18px 20px;margin:20px 0;box-shadow:var(--shadow);
-    line-height:1.55;font-size:15px;text-align:center;
-  }
-  .banner strong{display:block;font-size:17px;margin-bottom:4px}
-  .card{background:var(--white);border-radius:var(--radius);box-shadow:var(--shadow);
-        padding:20px;margin:20px 0}
-  .card h2{margin:0 0 6px;font-size:20px;font-family:Georgia,serif}
-  .card p{margin:6px 0;color:var(--muted);line-height:1.55;font-size:15px}
-  .stats{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
-  .stat{background:var(--cream);border:1.5px solid var(--lilac-soft);
-        border-radius:16px;padding:16px;text-align:center}
-  .stat .num{font-size:36px;font-weight:700;color:var(--lilac-deep);line-height:1.1}
-  .stat .lbl{font-size:13px;color:var(--muted);margin-top:4px;line-height:1.4}
-  .honest{font-size:13px;color:var(--muted);line-height:1.55;margin-top:14px}
-  /* Feature preview toggles */
-  .feature{display:flex;align-items:center;gap:14px;padding:14px 0;
-           border-bottom:1px solid var(--lilac-soft)}
+  body{font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+    color:var(--ink);min-height:100dvh;-webkit-font-smoothing:antialiased;
+    background:#ffffff}
+  main{max-width:640px;margin:0 auto;padding:28px 20px 64px}
+  .brand{text-align:center;margin:8px 0 4px}
+  .brand .logo{font-size:15px;letter-spacing:.35em;font-weight:700}
+  .brand .tag{font-size:13px;color:var(--muted);margin-top:5px}
+  h1{font-size:clamp(34px,9vw,46px);text-align:center;margin:24px 0 10px;line-height:1.08;
+     font-weight:650;letter-spacing:-.03em}
+  h1 .jesus{color:var(--ink)}
+  .banner{background:#111111;color:#ffffff;
+    border-radius:var(--radius);padding:22px;margin:22px 0;
+    box-shadow:0 20px 44px -20px rgba(17,17,17,.6);line-height:1.6;font-size:15px;text-align:center}
+  .banner strong{display:block;font-size:17px;margin-bottom:5px}
+  .card{background:var(--white);border:1px solid var(--hairline);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:24px;margin:16px 0}
+  .card h2{margin:0 0 6px;font-size:19px;font-weight:650;letter-spacing:-.015em}
+  .card p{margin:6px 0;color:var(--muted);line-height:1.6;font-size:15px}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+  .stat{background:var(--grey-wash);border:1px solid var(--hairline);border-radius:20px;
+    padding:18px;text-align:center}
+  .stat .num{font-size:34px;font-weight:650;letter-spacing:-.02em;line-height:1.1}
+  .stat .lbl{font-size:13px;color:var(--muted);margin-top:5px;line-height:1.45}
+  .honest{font-size:13px;color:var(--muted);line-height:1.65;margin-top:14px}
+  .feature{display:flex;align-items:center;gap:14px;padding:15px 0;border-bottom:1px solid var(--hairline)}
   .feature:last-child{border-bottom:0}
   .feature .words{flex:1}
-  .feature .words strong{display:block;font-size:16px}
-  .feature .words span{font-size:13px;color:var(--muted);line-height:1.45}
-  .toggle{position:relative;flex:0 0 56px;height:32px}
+  .feature .words strong{display:block;font-size:16px;font-weight:600}
+  .feature .words span{font-size:13px;color:var(--muted);line-height:1.5}
+  .toggle{position:relative;flex:0 0 54px;height:32px}
   .toggle input{opacity:0;width:100%;height:100%;position:absolute;margin:0;cursor:pointer;z-index:2}
-  .toggle .track{position:absolute;inset:0;background:var(--lilac-soft);
-                 border-radius:999px;transition:.25s}
+  .toggle .track{position:absolute;inset:0;background:#e5e5e5;border-radius:999px;transition:.25s}
   .toggle .track::after{content:'';position:absolute;top:4px;left:4px;width:24px;height:24px;
-                        border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(109,79,161,.35);
-                        transition:.25s}
-  .toggle input:checked + .track{background:var(--lilac-deep)}
-  .toggle input:checked + .track::after{transform:translateX(24px)}
-  .toggle input:focus-visible + .track{outline:2px solid var(--lilac-deep);outline-offset:2px}
-  textarea{
-    width:100%;border:1.5px solid var(--lilac-soft);border-radius:16px;padding:14px;
-    font-size:16px;font-family:inherit;color:var(--ink);background:var(--cream);
-    min-height:96px;resize:vertical;
-  }
-  textarea:focus{outline:2px solid var(--lilac);background:#fff}
-  .btn{display:block;width:100%;border:0;border-radius:999px;padding:15px 20px;
-       font-size:16px;font-weight:700;cursor:pointer;font-family:inherit;margin:12px 0 4px;
-       background:var(--lilac-soft);color:var(--lilac-deep)}
-  .preview-note{background:var(--cream-2);border-radius:14px;padding:12px 14px;
-                font-size:14px;line-height:1.55;color:var(--ink);margin-top:12px}
-  footer{text-align:center;color:var(--muted);font-size:12px;line-height:1.6;margin-top:24px}
-  a{color:var(--lilac-deep)}
+    border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(23,18,20,.25);transition:.25s}
+  .toggle input:checked + .track{background:var(--ink)}
+  .toggle input:checked + .track::after{transform:translateX(22px)}
+  .toggle input:focus-visible + .track{outline:2px solid var(--pink);outline-offset:2px}
+  textarea{width:100%;border:1px solid var(--hairline);border-radius:20px;padding:16px;
+    font-size:16px;font-family:inherit;color:var(--ink);background:#ffffff;
+    min-height:100px;resize:vertical}
+  textarea:focus{outline:0;border-color:var(--ink);box-shadow:0 0 0 4px rgba(255,183,213,.35);background:#fff}
+  .btn{display:block;width:100%;border:0;border-radius:999px;padding:16px 22px;font-size:16px;
+    font-weight:600;cursor:pointer;font-family:inherit;margin:14px 0 4px;
+    background:var(--ink);color:#ffffff;box-shadow:0 14px 28px -14px rgba(17,17,17,.55)}
+  .btn:active{transform:scale(.98)}
+  .preview-note{background:var(--grey-wash);border-radius:16px;padding:14px 16px;
+    font-size:14px;line-height:1.6;margin-top:14px}
+  footer{text-align:center;color:var(--muted);font-size:12.5px;line-height:1.7;margin-top:28px}
+  a{color:var(--ink)}
 </style>
 </head>
 <body>
@@ -104,7 +95,7 @@
       <div class="stat"><div class="num">—</div><div class="lbl">Total phones with pop-ups on</div></div>
     </div>
     <p class="honest"><strong>What &ldquo;active&rdquo; means:</strong> a person counts as active
-      in a period if they opened TYJA or tapped an hourly pop-up during that
+      in a period if they opened TYJA or tapped a pop-up during that
       period. It is counted anonymously from the phone&rsquo;s push subscription
       and last-active time — no names, no words, no progress.</p>
   </section>
@@ -127,7 +118,7 @@
     <p>Write a message for TYJA users (for example, a thanksgiving challenge
       or a new feature). Preview only — nothing is sent from this page.</p>
     <textarea id="announceText" maxlength="240"
-      placeholder="e.g. This week, let’s thank Jesus together every hour 🤍"></textarea>
+      placeholder="e.g. This week, let’s thank Jesus together at our chosen times 🤍"></textarea>
     <button class="btn" id="announcePreviewBtn">Preview announcement</button>
     <div class="preview-note" id="announcePreview" hidden></div>
     <p class="honest">When TYJA is hosted, sending an announcement will need the
@@ -150,7 +141,8 @@
 const FEATURES = [
   ['dailyPsalm', 'Daily thanksgiving Psalm', 'One thanksgiving verse a day on Home.'],
   ['rantToJesus', 'Rant to Jesus', 'Voice-to-text side notes with “Has Jesus settled it?” follow-up.'],
-  ['streaks', 'Streaks & progress', 'Tap-counted progress bar and day streaks.'],
+  ['rhythmChoice', 'Choose your rhythm', 'Users pick how many times a day or a week to say thank you.'],
+  ['streaks', 'Streaks & progress', 'Tap-counted progress ring and day streaks.'],
   ['morningMotivation', 'Morning motivation', '“Well done… Jesus is proud of you” each morning.'],
   ['sundaySummary', 'Sunday summary', 'Weekly total of tapped thank-yous on Sundays.']
 ];

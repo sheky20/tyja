@@ -1,5 +1,5 @@
 'use strict';
-/* TYJA service worker (v3).
+/* TYJA service worker (v8).
    Jobs: (1) cache the app shell so TYJA opens offline / from home screen,
          (2) show notifications and handle taps,
          (3) receive content-light "wake up" Web Push later and compose
@@ -15,19 +15,24 @@
    time — enough to send on the user's local hour and count how many
    people actively use TYJA, never their words or progress.
 
-   Counting: pop-ups appear 24 times a day, but what is counted is the
-   user's TAPS. Each notification carries its hour slot/date in its URL
-   so the tap registers for the right hour. */
+   Counting: the user chooses their rhythm (times per day or per week,
+   default every hour = 24/day); what is counted is the user's TAPS.
+   Each notification carries its hour slot/date in its URL so the tap
+   registers for the right hour. The rhythm setting rides in the
+   IndexedDB mirror, so this worker can respect the chosen slots and
+   goal wording; the future sender reads the same setting (via the
+   subscription record) and only wakes the phone at chosen times. */
 
 const root = (typeof self !== 'undefined') ? self : globalThis;
-const CACHE = 'tyja-v5';
+const CACHE = 'tyja-v8';
 const SHELL = [
   './',
   './index.html',
   './admin.html',
   './manifest.webmanifest',
   './icons/icon-192.png',
-  './icons/icon-512.png'
+  './icons/icon-512.png',
+  './icons/icon.svg'
 ];
 
 /* ---------- small date/word helpers (device-local time) ---------- */
@@ -46,6 +51,39 @@ function countFor(profile, key){
   return Array.isArray(list) ? list.length : 0;
 }
 
+/* Rhythm slot logic — mirrors index.html exactly (keep in sync).
+   Slots spread evenly across 24h on the hour, anchored 7:00am;
+   per-week counts spread Mon-Sun, remainder to earliest days. */
+function normalizeRhythm(r){
+  const mode = r && r.mode === 'week' ? 'week' : 'day';
+  const max = mode === 'week' ? 168 : 24;
+  let count = r && r.count != null ? Math.round(Number(r.count)) : NaN;
+  if (!isFinite(count)) count = mode === 'week' ? 7 : 24;
+  return {mode, count: Math.min(max, Math.max(1, count))};
+}
+function slotsForCount(n){
+  n = Math.min(24, Math.max(1, Math.round(n) || 1));
+  const slots = [];
+  for (let i = 0; i < n; i++) slots.push((7 + Math.floor(i * 24 / n)) % 24);
+  return slots.sort((a, b) => a - b);
+}
+function weekDayCounts(count){
+  const base = Math.floor(count / 7), extra = count % 7;
+  return Array.from({length: 7}, (_, i) => base + (i < extra ? 1 : 0));
+}
+function slotsForDate(rhythm, date){
+  rhythm = normalizeRhythm(rhythm);
+  if (rhythm.mode === 'day') return slotsForCount(rhythm.count);
+  const n = weekDayCounts(rhythm.count)[(date.getDay() + 6) % 7];
+  return n === 0 ? [] : slotsForCount(n);
+}
+function weekTotalFor(profile, today){
+  const monday = addDays(today, -((today.getDay() + 6) % 7));
+  let total = 0;
+  for (let i = 0; i < 7; i++) total += countFor(profile, dateKey(addDays(monday, i)));
+  return total;
+}
+
 /* ---------- compose a notification locally from the phone's data ----------
    data:    {type:'hourly'|'morning'|'sunday', slot, date} from the push
             (all optional; sensible device-local defaults are used).
@@ -62,34 +100,49 @@ function composeNotification(data, profile){
   const todayStr = dateKey(today);
   const type = data.type || 'hourly';
 
+  const rhythm = normalizeRhythm(profile.rhythm);
   if (type === 'morning'){
-    const n = countFor(profile, dateKey(addDays(today, -1)));
-    const body = n === 0
-      ? 'Good morning' + namePrefix + '. Yesterday was quiet — today is a fresh ' +
-        'chance to thank Jesus. He loves you, and He is proud of you for starting again.'
-      : 'Well done' + namePrefix + '. You thanked Jesus ' + timesWord(n) +
-        ' yesterday.' + (n === 24 ? ' Every single hour!' : '') +
-        ' Jesus is proud of you.';
+    const yesterday = addDays(today, -1);
+    const n = countFor(profile, dateKey(yesterday));
+    let body;
+    if (n === 0){
+      body = 'Good morning' + namePrefix + '. Yesterday was quiet — today is a fresh ' +
+        'chance to thank Jesus. He loves you, and He is proud of you for starting again.';
+    } else if (rhythm.mode === 'week'){
+      body = 'Well done' + namePrefix + '. You thanked Jesus ' + n + ' of ' +
+        slotsForDate(rhythm, yesterday).length + ' times yesterday, and ' +
+        weekTotalFor(profile, today) + ' of ' + rhythm.count +
+        ' so far this week. Jesus is proud of you.';
+    } else {
+      body = 'Well done' + namePrefix + '. You thanked Jesus ' + n + ' of ' +
+        rhythm.count + ' times yesterday.' +
+        (n >= rhythm.count
+          ? (rhythm.count === 24 ? ' Every single hour!' : ' Goal reached!')
+          : '') + ' Jesus is proud of you.';
+    }
     return { title: 'Well done' + namePrefix + ' 🤍', body,
              url: './', tag: 'tyja-morning', nextRotation: null };
   }
 
   if (type === 'sunday'){
-    const monday = addDays(today, -((today.getDay() + 6) % 7));
-    let total = 0;
-    for (let i = 0; i < 7; i++) total += countFor(profile, dateKey(addDays(monday, i)));
+    const total = weekTotalFor(profile, today);
+    const target = rhythm.mode === 'week' ? rhythm.count : rhythm.count * 7;
     const body = total === 0
       ? 'A new week starts tomorrow' + namePrefix +
         '. Jesus loves you — let’s thank Him together this week.'
-      : 'Well done' + namePrefix + '. You thanked Jesus ' + timesWord(total) +
-        ' this week. Jesus is proud of you.';
+      : 'Well done' + namePrefix + '. You thanked Jesus ' + total + ' of ' +
+        target + ' times this week.' +
+        (total >= target ? ' Goal reached! 🎉' : '') + ' Jesus is proud of you.';
     return { title: 'Your week of thanksgiving 🤍', body,
              url: './', tag: 'tyja-sunday', nextRotation: null };
   }
 
-  /* Hourly (default): locked wording, personalised only from phone data. */
+  /* Thank-you pop-up (default): locked wording, personalised only from
+     phone data. Respect the chosen rhythm: a wake-up for an hour the
+     user did not choose composes to null and nothing is shown. */
   const slot = (typeof data.slot === 'number' && data.slot >= 0 && data.slot <= 23)
     ? data.slot : new Date().getHours();
+  if (!slotsForDate(rhythm, today).includes(slot)) return null;
   const list = (profile.thanksgivings || [])
     .map(s => (s || '').trim()).filter(Boolean);
   let title = 'Thank you, Jesus', nextRotation = null;
@@ -223,6 +276,7 @@ if (typeof root.addEventListener === 'function'){
       } else {
         const profile = await idbGetProfile();
         note = composeNotification(data, profile);
+        if (!note) return; // not one of the user's chosen times
         await idbSaveRotation(profile, note.nextRotation);
       }
       await root.registration.showNotification(note.title, {
@@ -241,5 +295,5 @@ if (typeof root.addEventListener === 'function'){
 /* Exported only so the composition logic can be unit-checked in Node;
    service workers have no `module`, so this is inert in the browser. */
 if (typeof module !== 'undefined' && module.exports){
-  module.exports = { composeNotification, dateKey, countFor };
+  module.exports = { composeNotification, dateKey, countFor, normalizeRhythm, slotsForCount, weekDayCounts, slotsForDate };
 }

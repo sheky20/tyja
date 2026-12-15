@@ -1,1 +1,38 @@
-{"background_color":"#fff8ec","description":"Every hour, on the hour: Thank you, Jesus.","display":"standalone","icons":[{"purpose":"any","sizes":"192x192","src":"icons/icon-192.png","type":"image/png"},{"purpose":"any","sizes":"512x512","src":"icons/icon-512.png","type":"image/png"},{"purpose":"maskable","sizes":"512x512","src":"icons/icon-512.png","type":"image/png"}],"lang":"en","name":"TYJA — Thank You Jesus App","orientation":"portrait","scope":"./","short_name":"TYJA","start_url":"./index.html","theme_color":"#b79ced"}
+{
+  "background_color": "#ffffff",
+  "description": "Thank you, Jesus \u2014 at the rhythm you choose, every day or every week.",
+  "display": "standalone",
+  "icons": [
+    {
+      "purpose": "any",
+      "sizes": "192x192",
+      "src": "icons/icon-192.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "512x512",
+      "src": "icons/icon-512.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "maskable",
+      "sizes": "512x512",
+      "src": "icons/icon-512.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "any",
+      "src": "icons/icon.svg",
+      "type": "image/svg+xml"
+    }
+  ],
+  "lang": "en",
+  "name": "TYJA \u2014 Thank You Jesus App",
+  "orientation": "portrait",
+  "scope": "./",
+  "short_name": "TYJA",
+  "start_url": "./index.html",
+  "theme_color": "#ffffff"
+}
