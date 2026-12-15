@@ -421,8 +421,17 @@
     <h2>How many times will you say it?</h2>
     <p>Choose your rhythm. You can change it anytime — TYJA follows your choice.</p>
     <div id="onboardRhythm"></div>
-    <button class="btn btn-primary" id="rhythmStartBtn">Start TYJA</button>
+    <button class="btn btn-primary" id="rhythmStartBtn">Continue</button>
     <button class="skip" id="rhythmSkipBtn" style="display:block;margin:0 auto">Skip — every hour, 24 times a day</button>
+  </div>
+  <div id="onboardStepPopups" class="rhythm-box" hidden>
+    <h2>Turn on your pop-ups</h2>
+    <p>Opening TYJA alone is not enough — your phone must allow TYJA to reach you.
+       Tap below, allow notifications, and TYJA will say &ldquo;Thank you, Jesus&rdquo;
+       at your chosen times, even when the app is closed.</p>
+    <button class="btn btn-primary" id="onboardPopupsBtn">Turn on pop-ups</button>
+    <button class="skip" id="onboardPopupsSkipBtn" style="display:block;margin:0 auto">Not now — I will turn them on later</button>
+    <p id="onboardPopupsStatus" class="status" style="text-align:center"></p>
   </div>
 </section>
 
@@ -499,6 +508,16 @@
         <div class="time" id="countdown">--:--:--</div>
         <div class="label" id="countdownLabel">until your next &ldquo;Thank you, Jesus&rdquo;</div>
       </div>
+    </div>
+
+    <div id="popupsSetupCard" class="prompt" hidden>
+      <h2>Your pop-ups are not on yet</h2>
+      <p>TYJA cannot reach your phone until you turn them on. One tap below,
+         allow notifications, and you are set — even when the app is closed.</p>
+      <div class="row">
+        <button class="go" id="popupsSetupBtn">Turn on pop-ups</button>
+      </div>
+      <p class="status" id="popupsSetupStatus" style="text-align:left"></p>
     </div>
 
     <div id="announcementCard" class="prompt" hidden>
@@ -907,6 +926,11 @@ function deviceTimeZone(){
 }
 function refreshClosedUI(){
   const status = $('closedStatus'), btn = $('closedBtn');
+  const setupCard = $('popupsSetupCard');
+  if (setupCard){
+    const permission = ('Notification' in window) ? Notification.permission : 'unsupported';
+    setupCard.hidden = Boolean(pushSubscribed && permission === 'granted');
+  }
   if (!status || !btn) return;
   if (!TYJA_BACKEND_URL){
     status.textContent = 'Closed-phone reminders: off — the sending service ' +
@@ -963,12 +987,18 @@ async function sendHeartbeat(){
   try{
     const subscription = await swRegistration.pushManager.getSubscription();
     if (!subscription){ pushSubscribed = false; store.set('pushSubscribed', false);
-      refreshClosedUI(); return; }
-    await backendFetch('/heartbeat', {
+      refreshClosedUI();
+      if ('Notification' in window && Notification.permission === 'granted')
+        await syncPushSubscription();
+      return; }
+    const result = await backendFetch('/heartbeat', {
       method: 'POST', headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({ endpoint: subscription.endpoint,
         timezone: deviceTimeZone(), rhythm })
     });
+    /* Backend no longer knows this phone (e.g. dead subscription was
+       cleaned up): re-register silently instead of looking "on" forever. */
+    if (result && result.known === false) await syncPushSubscription();
   }catch(e){ /* offline is fine; next open retries */ }
 }
 async function turnOffClosedReminders(){
@@ -1132,21 +1162,34 @@ function goToRhythmStep(){
   $('onboardStepRhythm').hidden = false;
   $('onboarding').scrollTop = 0;
 }
-function finishOnboarding(chosenRhythm){
+function goToPopupsStep(chosenRhythm){
   applyRhythm(chosenRhythm, false);
+  $('onboardStepRhythm').hidden = true;
+  $('onboardStepPopups').hidden = false;
+  $('onboarding').scrollTop = 0;
+  if (isIOS && !isStandalone){
+    $('onboardPopupsStatus').innerHTML =
+      '<strong>iPhone:</strong> first add TYJA to your Home Screen ' +
+      '(Share button &rarr; &ldquo;Add to Home Screen&rdquo;), open it from there, ' +
+      'then turn on pop-ups. Apple only allows pop-ups for home-screen apps (iOS 16.4+).';
+  }
+}
+function finishOnboarding(){
   store.set('onboarded', true); mirrorToIDB();
   $('onboarding').classList.remove('active');
-  renderGreeting();
-  if ('Notification' in window && Notification.permission === 'granted') syncPushSubscription();
+  renderGreeting(); refreshNotifUI();
+  if ('Notification' in window && Notification.permission === 'granted' && !pushSubscribed)
+    syncPushSubscription();
   toast(name ? 'Welcome, ' + name + ' 🤍' : 'Welcome to TYJA 🤍');
 }
 $('startBtn').addEventListener('click', goToRhythmStep);
 $('skipNameBtn').addEventListener('click', () => { $('nameInput').value = ''; goToRhythmStep(); });
 $('nameInput').addEventListener('keydown', e => { if (e.key === 'Enter') goToRhythmStep(); });
 $('rhythmStartBtn').addEventListener('click', () =>
-  finishOnboarding(onboardChooser ? onboardChooser.draft : rhythm));
+  goToPopupsStep(onboardChooser ? onboardChooser.draft : rhythm));
 $('rhythmSkipBtn').addEventListener('click', () =>
-  finishOnboarding({mode: 'day', count: 24}));
+  goToPopupsStep({mode: 'day', count: 24}));
+$('onboardPopupsSkipBtn').addEventListener('click', finishOnboarding);
 if (!store.get('onboarded', false)) $('onboarding').classList.add('active');
 
 /* ---------- views / tabs ---------- */
@@ -2105,17 +2148,42 @@ $('enableBtn').addEventListener('click', async () => {
     firePopUp(true);
   }
 });
-$('closedBtn').addEventListener('click', async () => {
-  if (pushSubscribed){ turnOffClosedReminders(); return; }
-  if ('Notification' in window && Notification.permission !== 'granted'){
+/* One tap does both steps people were missing: ask the phone for
+   permission, then register this phone with the sending service. */
+async function enableAllPopUps(statusEl){
+  if (!('Notification' in window)){
+    if (statusEl) statusEl.textContent = isIOS && !isStandalone
+      ? 'iPhone: add TYJA to your Home Screen first, open it from there, then tap this again.'
+      : 'This browser does not support pop-ups. Try Chrome on Android, or add TYJA to your Home Screen.';
+    return false;
+  }
+  if (Notification.permission !== 'granted'){
     try{ await Notification.requestPermission(); }catch(e){}
     refreshNotifUI();
   }
-  if ('Notification' in window && Notification.permission === 'granted'){
-    const ok = await syncPushSubscription();
-    toast(ok ? 'Closed-phone reminders are on 🤍'
-             : 'TYJA could not connect the reminders just now — try again shortly.');
+  if (Notification.permission === 'denied'){
+    if (statusEl) statusEl.textContent =
+      'Pop-ups are blocked in your phone/browser settings. Allow notifications for this site in settings, then tap again. TYJA cannot override that — no app can.';
+    return false;
   }
+  if (Notification.permission !== 'granted') return false;
+  const ok = await syncPushSubscription();
+  refreshNotifUI();
+  if (statusEl) statusEl.textContent = ok
+    ? 'Pop-ups are on 🤍 TYJA will reach you at your chosen times.'
+    : 'TYJA could not connect just now — check your internet and tap again.';
+  if (ok) toast('Pop-ups are on 🤍');
+  return ok;
+}
+$('closedBtn').addEventListener('click', async () => {
+  if (pushSubscribed){ turnOffClosedReminders(); return; }
+  await enableAllPopUps(null);
+});
+$('popupsSetupBtn').addEventListener('click', () =>
+  enableAllPopUps($('popupsSetupStatus')));
+$('onboardPopupsBtn').addEventListener('click', async () => {
+  const ok = await enableAllPopUps($('onboardPopupsStatus'));
+  if (ok) finishOnboarding();
 });
 $('testBtn').addEventListener('click', () => firePopUp(true));
 

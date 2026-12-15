@@ -143,7 +143,7 @@ export async function sendPush(subscription, payloadObject, env, fetchImpl) {
       'Content-Encoding': 'aes128gcm',
       'Content-Type': 'application/octet-stream',
       'TTL': '3600',
-      'Urgency': 'normal'
+      'Urgency': 'high' // time-sensitive: wake the phone at the chosen hour, do not batch
     },
     body
   });
