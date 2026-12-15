@@ -1,0 +1,27 @@
+# TYJA backend — Cloudflare Worker (plain JS, no build step).
+# Deploy steps are in backend/README.md. No secrets in this file, ever:
+# VAPID_PRIVATE_KEY, ADMIN_TOKEN and API_BIBLE_KEY are Worker secrets
+# (wrangler secret put ...), VAPID_PUBLIC_KEY/VAPID_SUBJECT are vars below
+# once generated (public key is safe to commit; subject is a contact URI).
+name = "tyja-backend"
+main = "src/worker.js"
+compatibility_date = "2026-12-15"
+workers_dev = true
+
+# Hourly sender. The Worker computes each phone's local time from its
+# stored IANA timezone and only wakes phones at their chosen rhythm slots.
+[triggers]
+crons = ["0 * * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "tyja"
+# Fill in after: wrangler d1 create tyja
+database_id = "dc3ac5b7-78b1-4526-93eb-2d544dbc4bcf"
+
+[vars]
+# Fill in after generating VAPID keys (backend/scripts/generate-vapid.mjs).
+VAPID_PUBLIC_KEY = "BFXl9-7pwpv7i14-5bPFYFNpKNVTb1YmaKc9Vc43_5QX-5Enj64u3CmbBOeNMEyUTO72lQVT7BqM-SA1UGhP5Iw"
+VAPID_SUBJECT = "https://tyja.vercel.app"
+# Free-plan honesty: cap sends per cron invocation (subrequest limits).
+MAX_SENDS_PER_RUN = "40"

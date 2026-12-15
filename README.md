@@ -20,11 +20,15 @@ that later asks, "Has Jesus settled it?"
 - `index.html` — the whole app (screens, styling, logic). No build step,
   no external libraries, works offline once loaded.
 - `manifest.webmanifest` — lets phones install TYJA to the home screen.
-- `admin.html` — Shekinah's admin page **preview** (active-user counts,
-  feature switches, announcement box). Not live, not protected, no real
-  numbers yet — see "Privacy & admin (v3)" below.
+- `admin.html` — Shekinah's admin page (token login, live active-user
+  counts, rhythm distribution, feature switches, announcement, test
+  push). Connected to the live backend; counts are real, never invented.
+- `backend/` — Cloudflare Worker + D1 sending service (hourly wake-up
+  cron, API, admin, API.Bible proxy). Deployed 15 Dec 2026 at
+  https://tyja-backend.sabibyshekinahavagah.workers.dev — see
+  `backend/README.md`.
 - `sw.js` — service worker: offline app shell, notification taps, and the
-  receiving end for future Web Push (composes notification words on the
+  receiving end for Web Push (composes notification words on the
   phone from IndexedDB — see below).
 - `icons/icon-192.png`, `icons/icon-512.png` — white/black cross icons with one subtle baby-pink line (PNG + SVG).
 
@@ -96,13 +100,14 @@ each tap is them saying "Thank you, Jesus". That is the whole point.
   "How did He settle it?" and saves the testimony with the note, marked
   🩷 Settled. "Not yet" leaves it and asks again another day.
 
-## Design v8 + rhythm choice + Go Deeper (15 Dec 2026, local — awaiting Shekinah's approval)
+## Design v8 + rhythm choice + Go Deeper (15 Dec 2026, live)
 
 Shekinah installed TYJA, found the feel "too plain, not encouraging", then
 rejected a bold neo-brutalist redo ("too old") and pointed to **Coterie**
 (coterie.ampliqhq.com, which she loves) with **Cloudde**
 (connect.thecloudde.com) seasoning. v7 (Coterie-led cream/baby-pink) was
-"closer but too feminine". **v8 (current, local, awaiting her approval)**
+"closer but too feminine". **v8 (approved by Shekinah and pushed live 15 Dec 2026;
+https://tyja.vercel.app and https://sheky20.github.io/tyja/)**
 is her final direction: **white and black, baby pink only subtle** —
 something men can use too — keeping Coterie's clean premium structure:
 
@@ -195,18 +200,18 @@ explore next, with a back trail.
   access". They must never be scraped or embedded. Licensed route:
   API.Bible free Starter (non-commercial, up to 3 licensed Bibles
   including AMP + MSG, 5,000 calls/month, attribution + FUMS required),
-  with the API key held behind the future backend proxy — never in this
+  with the API key held behind the backend proxy — never in this
   public repository or the client app.
 
 ### Notifications — unchanged honesty
 
 No notifications arrived on Shekinah's phone after installing because
-the **closed-app push sender backend is not built yet**. This redesign
-does not fix that and does not pretend to: rhythm pop-ups still fire
-while TYJA is open; closed-app pop-ups, morning/Sunday summary
-notifications and real admin counts all wait for the approved free
-push-sender backend (anonymous subscription + timezone + last-active
-only; personal words composed on the phone).
+the closed-app push sender did not exist yet. **It does now:** the
+backend deployed 15 Dec 2026 (Cloudflare Worker + D1, hourly cron).
+Users turn on closed-phone reminders in the app; the sender wakes each
+phone at its chosen rhythm slots with a content-light payload and the
+phone composes the personal words itself. First real-phone proof
+(Shekinah's phone + admin test-push) is the remaining verification.
 
 ## Privacy & admin (v3, 12 Dec 2026)
 
@@ -231,7 +236,7 @@ thanksgivings to write "Thank you, Jesus for …". It doesn't:
    into **IndexedDB** on the phone, on every change and every open.
    (Service workers can read IndexedDB but not `localStorage`. Rants are
    deliberately not mirrored; notifications never need them.)
-2. The future push sender sends a **content-light "wake up" push** only:
+2. The push sender sends a **content-light "wake up" push** only:
    `{type: 'hourly' | 'morning' | 'sunday', slot, date}` — no personal
    text at all.
 3. The service worker (`sw.js`) reads the IndexedDB mirror and composes
@@ -261,31 +266,23 @@ plus feature switches (Daily Psalm, Rant to Jesus, Choose your rhythm,
 Streaks, Morning motivation, Sunday summary) and an announcement
 message box.
 
-The `admin.html` in this folder is a **preview only**: placeholder dashes
-instead of numbers (no invented counts), toggles that save only on the
-device viewing it, and a clear "not live yet / not protected" banner.
-Real counts, real switches and sending announcements need the hosted
-backend behind Shekinah's private admin login. The admin page is for
+The `admin.html` in this folder is the real admin page: token login
+(session-only), live counts/switches/announcements from the backend, and
+real counts from the deployed backend (no invented counts, ever). The admin page is for
 switching features and announcing — adding a brand-new feature still
 means Marigold builds and deploys it, after which it can appear there
 as a switch.
 
 ## Honest limits (important)
 
-- **Pop-ups when the app is fully closed do not work yet.** A static website
-  cannot wake a closed phone app by itself. This needs **Web Push**:
-  a small free server/scheduler that, every hour, sends a push to each user
-  whose chosen rhythm includes that local hour (worldwide = every
-  timezone's hour). The app is
-  already built to receive those pushes (`push` handler in `sw.js`); what's
-  missing is the sender plus storing each phone's anonymous push
-  subscription, timezone and last-active time — still no accounts or
-  passwords, and **no personal text**: the sender sends a content-light
-  wake-up push and the phone composes the words itself (see v3 above).
-  The same sender is what would deliver the 7:00am morning summary and
-  the Sunday weekly summary as real notifications when the app is
-  closed; until it exists, those show as in-app cards (plus a 7:00am
-  notification if TYJA happens to be open).
+- **Pop-ups when the app is fully closed** run through the deployed
+  backend (15 Dec 2026 — see `backend/`). The
+  hourly Worker sends a content-light wake-up push to each phone whose
+  chosen rhythm includes that local hour; the phone composes the words
+  itself (see v3 above). The same sender delivers the 7:00am morning
+  summary and Sunday 19:00 weekly summary as real notifications. Free
+  tier wakes roughly 40–45 phones per hour batch; beyond that needs
+  batching/queues or the $5/month plan.
 - No web app can force a full-screen pop-up over other apps, or override
   silent mode / Do Not Disturb. Apple and Google don't allow it. TYJA gets a
   lock-screen/notification pop-up; tapping it opens the big screen.
@@ -296,21 +293,15 @@ as a switch.
   opened from there (iOS 16.4 or newer). Android works in Chrome and best
   when installed.
 
-## Roadmap: real background pop-ups
+## Backend: deployed
 
-TYJA is live on GitHub Pages at https://sheky20.github.io/tyja/ (public
-repository, free hosting). The next step is a small free push-sending
-service — e.g. a Cloudflare Worker with an hourly scheduled trigger —
-that holds only each phone's anonymous push subscription + timezone +
-rhythm choice + last-active time, and sends a content-light wake-up push
-at each user's chosen local times (the phone writes the actual words —
-see v3 above).
-It will also power the admin active-user counts and, behind Shekinah's
-private login, real feature switches and announcements. Then: test on a
-real Android and a real iPhone with the app fully closed.
-
-Until that sender exists, TYJA does not promise closed-app pop-ups —
-the app UI already says this plainly.
+TYJA is live at https://tyja.vercel.app and
+https://sheky20.github.io/tyja/ (public repository, free hosting). The
+push-sending backend (`backend/`, Cloudflare Worker + D1) deployed
+15 Dec 2026 at https://tyja-backend.sabibyshekinahavagah.workers.dev with the hourly cron, and the app + admin point
+at it. Remaining: test closed-app pop-ups on Shekinah's real phone
+(admin test-push), and the API.Bible Starter account (AMP + MSG) to
+switch licensed verses on through the proxy.
 
 ## Trying it locally
 

@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>TYJA Admin — preview</title>
-<meta name="description" content="TYJA admin preview: active users and feature switches.">
+<title>TYJA Admin</title>
+<meta name="description" content="TYJA admin: active users, feature switches, announcements.">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="icons/icon-192.png">
 <style>
@@ -65,6 +65,18 @@
     font-size:14px;line-height:1.6;margin-top:14px}
   footer{text-align:center;color:var(--muted);font-size:12.5px;line-height:1.7;margin-top:28px}
   a{color:var(--ink)}
+
+  input[type=password],input[type=text]{width:100%;border:1px solid var(--hairline);
+    border-radius:999px;padding:15px 20px;font-size:16px;font-family:inherit;
+    color:var(--ink);background:#ffffff}
+  input:focus{outline:0;border-color:var(--ink);box-shadow:0 0 0 4px rgba(255,183,213,.35)}
+  .btn-soft{background:var(--grey-soft);color:var(--ink);box-shadow:none}
+  .status{font-size:14px;color:var(--muted);line-height:1.6;margin-top:12px;text-align:center}
+  .rhythm-row{display:flex;justify-content:space-between;padding:9px 0;
+    border-bottom:1px solid var(--hairline);font-size:15px}
+  .rhythm-row:last-child{border-bottom:0}
+  label.check{display:flex;gap:10px;align-items:flex-start;font-size:14px;
+    color:var(--muted);line-height:1.5;margin-top:14px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -73,58 +85,92 @@
     <div class="logo">T Y J A</div>
     <div class="tag">Thank You Jesus App</div>
   </div>
-  <h1>Admin <span class="jesus">preview</span></h1>
+  <h1>Admin</h1>
 
-  <div class="banner">
-    <strong>Admin preview — not live yet</strong>
-    Numbers will appear once TYJA is hosted. This page is a preview of what
-    Shekinah will see; it is <em>not protected</em> and holds no real data.
-    The live admin will sit behind her private login.
+  <div class="banner" id="backendBanner">
+    <strong id="backendBannerTitle">Backend not connected yet</strong>
+    <span id="backendBannerText">Real counts appear here once the TYJA backend
+    is deployed and its address is set in this page. No numbers are invented —
+    dashes mean &ldquo;not connected&rdquo;, never zero people.</span>
   </div>
 
-  <section class="card" aria-label="Active users">
-    <h2>How many people are actively using TYJA?</h2>
-    <p>This is the <strong>only</strong> thing the backend will ever show:
-      anonymous counts of active people. Names, thanksgivings, rants and
-      progress stay on each person&rsquo;s phone and are never sent anywhere —
-      nobody can read them, not even the admins. Nobody is checking.</p>
-    <div class="stats">
-      <div class="stat"><div class="num">—</div><div class="lbl">Active today</div></div>
-      <div class="stat"><div class="num">—</div><div class="lbl">Active this week</div></div>
-      <div class="stat"><div class="num">—</div><div class="lbl">Active this month</div></div>
-      <div class="stat"><div class="num">—</div><div class="lbl">Total phones with pop-ups on</div></div>
-    </div>
-    <p class="honest"><strong>What &ldquo;active&rdquo; means:</strong> a person counts as active
-      in a period if they opened TYJA or tapped a pop-up during that
-      period. It is counted anonymously from the phone&rsquo;s push subscription
-      and last-active time — no names, no words, no progress.</p>
+  <section class="card" aria-label="Admin login" id="loginCard">
+    <h2>Shekinah&rsquo;s login</h2>
+    <p>Enter the admin token set on the backend. It is kept only for this
+      browser session on this device and sent only to the TYJA backend.</p>
+    <input type="password" id="tokenInput" placeholder="Admin token"
+      autocomplete="current-password" aria-label="Admin token">
+    <button class="btn" id="loginBtn">Log in</button>
+    <p class="status" id="loginStatus"></p>
   </section>
 
-  <section class="card" aria-label="Feature switches preview">
-    <h2>Features</h2>
-    <p>Switches for turning parts of TYJA on or off for everybody.
-      In this preview they only save on <em>this</em> device, so you can feel
-      how the page will work. Real switches need the hosted backend and
-      Shekinah&rsquo;s private admin login.</p>
-    <div id="features"></div>
-    <p class="honest">Honest note: this page is for <strong>switching features and
-      sending announcements</strong> — it is not where new features are coded.
-      A brand-new feature still means Marigold builds it and deploys it;
-      then it can appear here as a switch.</p>
-  </section>
+  <div id="adminMain" hidden>
+    <section class="card" aria-label="Active users">
+      <h2>How many people are actively using TYJA?</h2>
+      <p>This is the <strong>only</strong> thing the backend ever shows:
+        anonymous counts of active people. Names, thanksgivings, rants and
+        progress stay on each person&rsquo;s phone and are never sent anywhere —
+        nobody can read them, not even the admins. Nobody is checking.</p>
+      <div class="stats">
+        <div class="stat"><div class="num" id="statToday">—</div><div class="lbl">Active today (last 24 hours)</div></div>
+        <div class="stat"><div class="num" id="statWeek">—</div><div class="lbl">Active this week (7 days)</div></div>
+        <div class="stat"><div class="num" id="statMonth">—</div><div class="lbl">Active this month (30 days)</div></div>
+        <div class="stat"><div class="num" id="statTotal">—</div><div class="lbl">Total phones with pop-ups on</div></div>
+      </div>
+      <p class="honest"><strong>What &ldquo;active&rdquo; means:</strong> a phone counts as
+        active in a period if TYJA was opened on it during that period
+        (anonymous heartbeat from its push subscription). No names, no words,
+        no progress.</p>
+      <button class="btn btn-soft" id="refreshBtn">Refresh counts</button>
+      <p class="status" id="statsStatus"></p>
+    </section>
 
-  <section class="card" aria-label="Announcement preview">
-    <h2>Announcement</h2>
-    <p>Write a message for TYJA users (for example, a thanksgiving challenge
-      or a new feature). Preview only — nothing is sent from this page.</p>
-    <textarea id="announceText" maxlength="240"
-      placeholder="e.g. This week, let’s thank Jesus together at our chosen times 🤍"></textarea>
-    <button class="btn" id="announcePreviewBtn">Preview announcement</button>
-    <div class="preview-note" id="announcePreview" hidden></div>
-    <p class="honest">When TYJA is hosted, sending an announcement will need the
-      backend and Shekinah&rsquo;s private admin login. Announcements would arrive
-      as a TYJA notification; users&rsquo; own words still never leave their phones.</p>
-  </section>
+    <section class="card" aria-label="Rhythms chosen">
+      <h2>Rhythms people chose</h2>
+      <p>How many times a day or a week people asked TYJA to remind them.</p>
+      <div id="rhythmList"><p class="honest">—</p></div>
+    </section>
+
+    <section class="card" aria-label="Feature switches">
+      <h2>Features</h2>
+      <p>Switches for turning parts of TYJA on or off for everybody.
+        Changes save to the backend immediately.</p>
+      <div id="features"></div>
+      <p class="honest">Honest note: this page is for <strong>switching features and
+        sending announcements</strong> — it is not where new features are coded.
+        A brand-new feature still means Marigold builds it and deploys it;
+        then it can appear here as a switch.</p>
+      <p class="status" id="featureStatus"></p>
+    </section>
+
+    <section class="card" aria-label="Announcement">
+      <h2>Announcement</h2>
+      <p>Write a message for TYJA users (for example, a thanksgiving challenge
+        or a new feature). It shows in the app; tick the box to also send it
+        as a notification (free-plan cap applies per send).</p>
+      <textarea id="announceText" maxlength="240"
+        placeholder="e.g. This week, let’s thank Jesus together at our chosen times 🤍"></textarea>
+      <label class="check"><input type="checkbox" id="announcePush">
+        <span>Also send as a phone notification to subscribed phones</span></label>
+      <button class="btn" id="announceBtn">Save announcement</button>
+      <button class="btn btn-soft" id="announceClearBtn">Clear announcement</button>
+      <p class="status" id="announceStatus"></p>
+    </section>
+
+    <section class="card" aria-label="Test push">
+      <h2>Test pop-up</h2>
+      <p>Send a test wake-up to one phone by its subscription ID
+        (shown in TYJA&rsquo;s storage as pushSubscriptionId), or to everybody
+        with the explicit confirmation.</p>
+      <input type="text" id="testSubId" placeholder="Subscription ID"
+        aria-label="Subscription ID">
+      <button class="btn" id="testPushBtn">Send test to this phone</button>
+      <button class="btn btn-soft" id="testAllBtn">Send test to everybody…</button>
+      <p class="status" id="testStatus"></p>
+    </section>
+
+    <button class="btn btn-soft" id="logoutBtn">Log out</button>
+  </div>
 
   <footer>TYJA — Thank You Jesus App · Free forever, as ministry.<br>
     <span style="font-size:11px">© 2026 Shekinah Avagah. All rights reserved.
@@ -134,10 +180,11 @@
 
 <script>
 'use strict';
-/* TYJA admin PREVIEW. No real data, no password, nothing sent anywhere.
-   Toggles/announcement save to this device's localStorage only, purely so
-   Shekinah can see and feel the planned page. The live admin must be
-   behind her private login on the hosted backend. */
+/* TYJA admin. Real counts/switches/announcements from the backend
+   (backend/ Cloudflare Worker), protected by Shekinah's admin token.
+   Token lives in sessionStorage only. No fake numbers: until the backend
+   URL below is set at deploy time, this page says so plainly. */
+const TYJA_BACKEND_URL = 'https://tyja-backend.sabibyshekinahavagah.workers.dev'; // set to deployed Worker URL at deploy time
 const FEATURES = [
   ['dailyPsalm', 'Daily thanksgiving Psalm', 'One thanksgiving verse a day on Home.'],
   ['rantToJesus', 'Rant to Jesus', 'Voice-to-text side notes with “Has Jesus settled it?” follow-up.'],
@@ -146,40 +193,163 @@ const FEATURES = [
   ['morningMotivation', 'Morning motivation', '“Well done… Jesus is proud of you” each morning.'],
   ['sundaySummary', 'Sunday summary', 'Weekly total of tapped thank-yous on Sundays.']
 ];
-const KEY = 'tyja_admin_preview_features';
-let state = {};
-try{ state = JSON.parse(localStorage.getItem(KEY) || '{}'); }catch(e){ state = {}; }
+const $ = id => document.getElementById(id);
+let token = sessionStorage.getItem('tyja_admin_token') || '';
 
-const wrap = document.getElementById('features');
-FEATURES.forEach(([id, title, blurb]) => {
-  const row = document.createElement('div'); row.className = 'feature';
-  const words = document.createElement('div'); words.className = 'words';
-  const strong = document.createElement('strong'); strong.textContent = title;
-  const span = document.createElement('span'); span.textContent = blurb;
-  words.append(strong, span);
-  const label = document.createElement('label'); label.className = 'toggle';
-  const input = document.createElement('input');
-  input.type = 'checkbox';
-  input.checked = state[id] !== false; // preview default: on
-  input.setAttribute('aria-label', title + ' (preview switch)');
-  input.addEventListener('change', () => {
-    state[id] = input.checked;
-    try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
+function backend(path){ return TYJA_BACKEND_URL.replace(/\/+$/, '') + path; }
+async function adminFetch(path, options){
+  const res = await fetch(backend(path), {
+    ...(options || {}),
+    headers: { 'Content-Type': 'application/json',
+      'Authorization': 'Bearer ' + token,
+      ...((options && options.headers) || {}) }
   });
-  const track = document.createElement('span'); track.className = 'track';
-  label.append(input, track);
-  row.append(words, label);
-  wrap.appendChild(row);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || ('backend ' + res.status));
+  return data;
+}
+function rhythmLabel(mode, count){
+  if (mode === 'day' && count === 24) return 'Every hour · 24 times a day';
+  return count + (count === 1 ? ' time' : ' times') +
+    (mode === 'day' ? ' a day' : ' a week');
+}
+function renderFeatures(features){
+  const wrap = $('features'); wrap.innerHTML = '';
+  FEATURES.forEach(([id, title, blurb]) => {
+    const row = document.createElement('div'); row.className = 'feature';
+    const words = document.createElement('div'); words.className = 'words';
+    const strong = document.createElement('strong'); strong.textContent = title;
+    const span = document.createElement('span'); span.textContent = blurb;
+    words.append(strong, span);
+    const label = document.createElement('label'); label.className = 'toggle';
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.checked = !features || features[id] !== false;
+    input.setAttribute('aria-label', title);
+    input.addEventListener('change', async () => {
+      input.disabled = true;
+      try{
+        await adminFetch('/admin/settings', { method: 'POST',
+          body: JSON.stringify({ features: { [id]: input.checked } }) });
+        $('featureStatus').textContent = title + (input.checked ? ' is on.' : ' is off.');
+      }catch(e){
+        input.checked = !input.checked;
+        $('featureStatus').textContent = 'Could not save: ' + e.message;
+      }
+      input.disabled = false;
+    });
+    const track = document.createElement('span'); track.className = 'track';
+    label.append(input, track);
+    row.append(words, label);
+    wrap.appendChild(row);
+  });
+}
+async function loadStats(){
+  const stats = await adminFetch('/admin/stats');
+  $('statToday').textContent = stats.activeToday;
+  $('statWeek').textContent = stats.active7d;
+  $('statMonth').textContent = stats.active30d;
+  $('statTotal').textContent = stats.totalSubscriptions;
+  const list = $('rhythmList'); list.innerHTML = '';
+  if (!stats.rhythmDistribution.length){
+    list.innerHTML = '<p class="honest">No phones subscribed yet.</p>';
+  }
+  stats.rhythmDistribution.forEach(r => {
+    const row = document.createElement('div'); row.className = 'rhythm-row';
+    const a = document.createElement('span');
+    a.textContent = rhythmLabel(r.mode, r.count);
+    const b = document.createElement('strong');
+    b.textContent = r.phones + (r.phones === 1 ? ' phone' : ' phones');
+    row.append(a, b); list.appendChild(row);
+  });
+  renderFeatures(stats.features);
+  if (stats.announcement && stats.announcement.text &&
+      !$('announceText').value){
+    $('announceText').value = stats.announcement.text;
+  }
+  $('statsStatus').textContent = 'Counts are live from the backend.' +
+    (stats.licensedBible && stats.licensedBible.configured
+      ? ' Amplified/The Message licensed access is on.'
+      : ' Amplified/The Message licensed access is not set up yet.');
+  return stats;
+}
+async function login(){
+  if (!TYJA_BACKEND_URL){
+    $('loginStatus').textContent =
+      'The backend is not connected yet, so there is nothing to log into. ' +
+      'Once it is deployed, this login opens the real counts.';
+    return;
+  }
+  token = $('tokenInput').value.trim() || token;
+  if (!token){ $('loginStatus').textContent = 'Enter the admin token first.'; return; }
+  $('loginBtn').disabled = true;
+  try{
+    await loadStats();
+    sessionStorage.setItem('tyja_admin_token', token);
+    $('loginCard').hidden = true;
+    $('adminMain').hidden = false;
+    $('backendBannerTitle').textContent = 'Backend connected';
+    $('backendBannerText').textContent =
+      'Live anonymous counts only — never names, words or progress.';
+  }catch(e){
+    $('loginStatus').textContent = e.message === 'admin token required'
+      ? 'That token was not accepted. Check it and try again.'
+      : 'Could not reach the backend: ' + e.message;
+  }
+  $('loginBtn').disabled = false;
+}
+$('loginBtn').addEventListener('click', login);
+$('tokenInput').addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
+$('refreshBtn').addEventListener('click', async () => {
+  try{ await loadStats(); }
+  catch(e){ $('statsStatus').textContent = 'Could not refresh: ' + e.message; }
 });
-
-document.getElementById('announcePreviewBtn').addEventListener('click', () => {
-  const text = document.getElementById('announceText').value.trim();
-  const box = document.getElementById('announcePreview');
-  box.hidden = false;
-  box.textContent = text
-    ? 'Preview — users would receive: “' + text + '” (nothing has been sent).'
-    : 'Write something first, then preview it here. Nothing is sent from this page.';
+$('logoutBtn').addEventListener('click', () => {
+  token = ''; sessionStorage.removeItem('tyja_admin_token');
+  $('adminMain').hidden = true; $('loginCard').hidden = false;
+  $('tokenInput').value = '';
 });
+$('announceBtn').addEventListener('click', async () => {
+  const text = $('announceText').value.trim();
+  try{
+    const result = await adminFetch('/admin/announcement', { method: 'POST',
+      body: JSON.stringify({ text, sendPush: $('announcePush').checked }) });
+    $('announceStatus').textContent = text
+      ? 'Announcement saved.' + (result.push
+          ? ' Notification sent to ' + result.push.sent + ' phone(s)' +
+            (result.push.capped ? ' (capped at ' + result.push.cap + ' this send).' : '.')
+          : '')
+      : 'Announcement cleared.';
+  }catch(e){ $('announceStatus').textContent = 'Could not save: ' + e.message; }
+});
+$('announceClearBtn').addEventListener('click', async () => {
+  $('announceText').value = ''; $('announcePush').checked = false;
+  $('announceBtn').click();
+});
+$('testPushBtn').addEventListener('click', async () => {
+  const subscriptionId = $('testSubId').value.trim();
+  if (!subscriptionId){
+    $('testStatus').textContent = 'Paste a subscription ID first.';
+    return;
+  }
+  try{
+    const result = await adminFetch('/admin/test-push', { method: 'POST',
+      body: JSON.stringify({ subscriptionId }) });
+    $('testStatus').textContent = result.ok
+      ? 'Test pop-up sent — check that phone.'
+      : 'Push service answered ' + result.status + '.';
+  }catch(e){ $('testStatus').textContent = 'Could not send: ' + e.message; }
+});
+$('testAllBtn').addEventListener('click', async () => {
+  if (!confirm('Send a test pop-up to EVERY subscribed phone?')) return;
+  try{
+    const result = await adminFetch('/admin/test-push', { method: 'POST',
+      body: JSON.stringify({ all: true, confirm: 'SEND_TO_ALL' }) });
+    $('testStatus').textContent = 'Sent to ' + result.sent + ' phone(s)' +
+      (result.capped ? ' (capped at ' + result.cap + ' this send).' : '.');
+  }catch(e){ $('testStatus').textContent = 'Could not send: ' + e.message; }
+});
+if (TYJA_BACKEND_URL && token) login();
 </script>
 </body>
 </html>

@@ -24,7 +24,7 @@
    subscription record) and only wakes the phone at chosen times. */
 
 const root = (typeof self !== 'undefined') ? self : globalThis;
-const CACHE = 'tyja-v8';
+const CACHE = 'tyja-v9';
 const SHELL = [
   './',
   './index.html',
@@ -85,7 +85,7 @@ function weekTotalFor(profile, today){
 }
 
 /* ---------- compose a notification locally from the phone's data ----------
-   data:    {type:'hourly'|'morning'|'sunday', slot, date} from the push
+   data:    {type:'hourly'|'morning'|'sunday'|'test', slot, date} from the push
             (all optional; sensible device-local defaults are used).
    profile: the IndexedDB mirror {name, mode, thanksgivings, rotation, taps}
             or null/empty — then everything falls back to generic wording.
@@ -101,6 +101,11 @@ function composeNotification(data, profile){
   const type = data.type || 'hourly';
 
   const rhythm = normalizeRhythm(profile.rhythm);
+  if (type === 'test'){
+    return { title: 'Thank you, Jesus', body: 'This is a TYJA test pop-up 🤍',
+             url: './?from=notification&test=1', tag: 'tyja-test',
+             nextRotation: null };
+  }
   if (type === 'morning'){
     const yesterday = addDays(today, -1);
     const n = countFor(profile, dateKey(yesterday));

@@ -501,6 +501,12 @@
       </div>
     </div>
 
+    <div id="announcementCard" class="prompt" hidden>
+      <h2>From TYJA</h2>
+      <p id="announcementText"></p>
+      <div class="row"><button class="keep" id="announcementOk">Amen</button></div>
+    </div>
+
     <div id="dailyPrompt" class="prompt" hidden>
       <h2>A new day &#127749;</h2>
       <p>What are you thanking Jesus for today? Update your list, or keep yesterday&rsquo;s — nothing is wiped unless you change it.</p>
@@ -533,7 +539,7 @@
       </div>
     </div>
 
-    <div class="card">
+    <div class="card" id="progressCard">
       <h2 id="todayHeading">Today</h2>
       <div class="progress-flex">
         <div class="ring" role="progressbar" aria-label="Thank-yous today" aria-valuemin="0" aria-valuemax="24" id="progressBarWrap">
@@ -566,7 +572,7 @@
       <div id="homeRhythm"></div>
     </div>
 
-    <div class="card verse">
+    <div class="card verse" id="verseCard">
       <div class="ref">Today&rsquo;s thanksgiving Psalm</div>
       <blockquote id="verseText"></blockquote>
       <div class="ref" id="verseRef"></div>
@@ -595,10 +601,12 @@
       <p id="notifStatus">Checking your phone&rsquo;s permission&hellip;</p>
       <button class="btn btn-primary" id="enableBtn">Turn on pop-ups</button>
       <button class="btn btn-soft" id="testBtn">Send me a test pop-up now</button>
-      <p class="honest">Honest note: in this first test version, pop-ups fire at your chosen times
-        <strong>while TYJA is open</strong> on your phone. Pop-ups when the app is fully
-        closed need one more step (a small free sending service) — that comes next,
-        and we won&rsquo;t pretend otherwise.</p>
+      <p class="status" id="closedStatus">Closed-phone reminders: checking…</p>
+      <button class="btn btn-soft" id="closedBtn">Turn on closed-phone reminders</button>
+      <p class="honest">Closed-phone reminders wake TYJA at your chosen times even
+        when the app is closed. The sending service only ever receives an anonymous
+        subscription, your timezone and your rhythm — never your name, thanksgivings,
+        rants or progress. Your phone writes the actual words itself.</p>
     </div>
 
     <div class="card">
@@ -647,9 +655,9 @@
 
     <div class="card">
       <h2>Bible version</h2>
-      <p>Five free public-domain versions now. Amplified and The Message are
-        licensed translations — they join TYJA once licensed access is set up
-        behind the scenes, never scraped.</p>
+      <p>Five free public-domain versions, plus Amplified and The Message
+        through licensed access when it is switched on behind the scenes —
+        never scraped. Licensed verses carry their copyright notice.</p>
       <div class="versions" id="versionRow" role="group" aria-label="Bible version"></div>
     </div>
 
@@ -726,6 +734,16 @@ let thanksgivings = store.get('thanksgivings', Array(12).fill(''));
 let rotation    = store.get('rotation', 0);               // next thanksgiving to say
 let taps        = store.get('taps', {});                  // { 'YYYY-MM-DD': [hourSlots tapped] }
 let swRegistration = null;
+
+/* Backend (Cloudflare Worker in backend/). Set this ONE constant to the
+   deployed Worker URL (e.g. https://tyja-backend.<account>.workers.dev)
+   at deploy time. Empty = backend not connected yet: TYJA keeps working
+   exactly as v8 (open-app pop-ups, public-domain versions). */
+const TYJA_BACKEND_URL = 'https://tyja-backend.sabibyshekinahavagah.workers.dev';
+let pushSubscribed = store.get('pushSubscribed', false);
+let licensedVersions = new Set();
+let featureFlags = { dailyPsalm:true, rantToJesus:true, rhythmChoice:true,
+  streaks:true, morningMotivation:true, sundaySummary:true };
 
 /* ---------- rhythm: how many times a day / a week (v8) ----------
    Shekinah, 15 Dec 2026: users choose how many times they want to say
@@ -869,12 +887,153 @@ function chimeAndVibrate(){
   }catch(e){ /* sound is a blessing, not a requirement */ }
 }
 
+/* ---------- backend client (closed-phone reminders) ---------- */
+function backendUrl(path){ return TYJA_BACKEND_URL.replace(/\/+$/, '') + path; }
+async function backendFetch(path, options){
+  if (!TYJA_BACKEND_URL) throw new Error('backend not connected');
+  const res = await fetch(backendUrl(path), options);
+  if (!res.ok) throw new Error('backend ' + res.status);
+  return res.json();
+}
+function urlBase64ToUint8Array(base64String){
+  const padding = '='.repeat((4 - base64String.length % 4) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const raw = atob(base64);
+  return Uint8Array.from([...raw].map(c => c.charCodeAt(0)));
+}
+function deviceTimeZone(){
+  try{ return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; }
+  catch(e){ return 'UTC'; }
+}
+function refreshClosedUI(){
+  const status = $('closedStatus'), btn = $('closedBtn');
+  if (!status || !btn) return;
+  if (!TYJA_BACKEND_URL){
+    status.textContent = 'Closed-phone reminders: off — the sending service ' +
+      'is being connected. Pop-ups still fire at your chosen times while TYJA is open.';
+    btn.disabled = true; btn.textContent = 'Closed-phone reminders coming';
+    return;
+  }
+  if (!('PushManager' in window) || !('serviceWorker' in navigator)){
+    status.textContent = 'Closed-phone reminders: not supported in this browser. ' +
+      (isIOS ? 'Add TYJA to your Home Screen and open it from there (iOS 16.4+).' : '');
+    btn.disabled = true; btn.textContent = 'Not supported here';
+    return;
+  }
+  if (pushSubscribed){
+    status.innerHTML = '<strong>Closed-phone reminders: on.</strong> TYJA will wake ' +
+      'your phone at your chosen times (' + rhythmLabel(rhythm).toLowerCase() + '), ' +
+      'even when the app is closed.';
+    btn.disabled = false; btn.textContent = 'Turn off closed-phone reminders';
+  } else {
+    status.textContent = 'Closed-phone reminders: off. Turn them on so TYJA can ' +
+      'reach you at your chosen times even when the app is closed.';
+    btn.disabled = false; btn.textContent = 'Turn on closed-phone reminders';
+  }
+}
+/* Subscribe (or refresh) this phone with the backend. Sends ONLY the
+   anonymous push subscription + timezone + rhythm — never personal words. */
+async function syncPushSubscription(){
+  if (!TYJA_BACKEND_URL || !swRegistration ||
+      !('PushManager' in window) ||
+      !('Notification' in window) || Notification.permission !== 'granted') return false;
+  try{
+    const { publicKey } = await backendFetch('/vapid-public-key');
+    let subscription = await swRegistration.pushManager.getSubscription();
+    if (!subscription){
+      subscription = await swRegistration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(publicKey)
+      });
+    }
+    const result = await backendFetch('/subscribe', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ subscription: subscription.toJSON(),
+        timezone: deviceTimeZone(), rhythm })
+    });
+    if (result.id) store.set('pushSubscriptionId', result.id);
+    pushSubscribed = true; store.set('pushSubscribed', true);
+    refreshClosedUI();
+    return true;
+  }catch(e){ refreshClosedUI(); return false; }
+}
+async function sendHeartbeat(){
+  if (!TYJA_BACKEND_URL || !pushSubscribed || !swRegistration ||
+      !('PushManager' in window)) return;
+  try{
+    const subscription = await swRegistration.pushManager.getSubscription();
+    if (!subscription){ pushSubscribed = false; store.set('pushSubscribed', false);
+      refreshClosedUI(); return; }
+    await backendFetch('/heartbeat', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ endpoint: subscription.endpoint,
+        timezone: deviceTimeZone(), rhythm })
+    });
+  }catch(e){ /* offline is fine; next open retries */ }
+}
+async function turnOffClosedReminders(){
+  try{
+    const subscription = swRegistration && ('PushManager' in window)
+      ? await swRegistration.pushManager.getSubscription() : null;
+    if (subscription){
+      if (TYJA_BACKEND_URL){
+        await backendFetch('/unsubscribe', {
+          method: 'POST', headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ endpoint: subscription.endpoint })
+        }).catch(() => {});
+      }
+      await subscription.unsubscribe();
+    }
+  }catch(e){}
+  pushSubscribed = false; store.set('pushSubscribed', false);
+  refreshClosedUI();
+  toast('Closed-phone reminders are off 🤍');
+}
+/* Announcement + feature switches + licensed-version detection. */
+async function initBackend(){
+  refreshClosedUI();
+  if (!TYJA_BACKEND_URL) return;
+  try{
+    const data = await backendFetch('/announcement');
+    if (data.features) featureFlags = {...featureFlags, ...data.features};
+    applyFeatureFlags();
+    licensedVersions = new Set(
+      (data.licensedBible && data.licensedBible.versions) || []);
+    if ((deepVersion === 'AMP' || deepVersion === 'MSG') &&
+        !licensedVersions.has(deepVersion)) deepVersion = 'BSB';
+    renderVersionRow();
+    const ann = data.announcement;
+    if (ann && ann.text &&
+        store.get('announcementSeen', '') !== (ann.updatedAt || ann.text)){
+      $('announcementText').textContent = ann.text;
+      $('announcementCard').hidden = false;
+      $('announcementOk').onclick = () => {
+        store.set('announcementSeen', ann.updatedAt || ann.text);
+        $('announcementCard').hidden = true;
+      };
+    }
+  }catch(e){ /* backend offline: app keeps working as v8 */ }
+  if ('Notification' in window && Notification.permission === 'granted'){
+    if (pushSubscribed) sendHeartbeat();
+    else syncPushSubscription();
+  }
+}
+function applyFeatureFlags(){
+  $('verseCard').hidden = featureFlags.dailyPsalm === false;
+  $('rhythmCard').hidden = featureFlags.rhythmChoice === false;
+  $('progressCard').hidden = featureFlags.streaks === false;
+  $('tabRant').style.display = featureFlags.rantToJesus === false ? 'none' : '';
+  if (featureFlags.morningMotivation === false) $('morningCard').hidden = true;
+  if (featureFlags.sundaySummary === false) $('sundayCard').hidden = true;
+}
+
 /* ---------- notifications ---------- */
 const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
 const isStandalone = window.matchMedia('(display-mode: standalone)').matches
                      || window.navigator.standalone === true;
 
 function refreshNotifUI(){
+  refreshClosedUI();
   const status = $('notifStatus'), btn = $('enableBtn');
   if (!('Notification' in window)){
     if (isIOS && !isStandalone){
@@ -978,6 +1137,7 @@ function finishOnboarding(chosenRhythm){
   store.set('onboarded', true); mirrorToIDB();
   $('onboarding').classList.remove('active');
   renderGreeting();
+  if ('Notification' in window && Notification.permission === 'granted') syncPushSubscription();
   toast(name ? 'Welcome, ' + name + ' 🤍' : 'Welcome to TYJA 🤍');
 }
 $('startBtn').addEventListener('click', goToRhythmStep);
@@ -1111,7 +1271,7 @@ function tick(){
   if (now.getHours() !== lastHourSeen){          // crossed an on-the-hour mark
     lastHourSeen = now.getHours();
     if (slotsForDate(rhythm, now).includes(now.getHours())) firePopUp(false);
-    if (now.getHours() === 7) morningSummaryNotification();
+    if (now.getHours() === 7 && featureFlags.morningMotivation !== false) morningSummaryNotification();
   }
   if (todayKey(now) !== lastDateSeen){           // crossed midnight
     lastDateSeen = todayKey(now);
@@ -1298,14 +1458,15 @@ function weekTotal(){ // Monday–Sunday of the current week
 function refreshSummaries(){
   // Morning motivation on first open of a new day (only if they've used TYJA before).
   const seenBefore = store.get('lastOpenDate', '');
-  if (store.get('onboarded', false) && seenBefore && seenBefore !== todayKey() &&
+  if (featureFlags.morningMotivation !== false &&
+      store.get('onboarded', false) && seenBefore && seenBefore !== todayKey() &&
       store.get('morningShownDate', '') !== todayKey()){
     $('morningText').textContent = yesterdayMessage();
     $('morningCard').hidden = false;
   }
   store.set('lastOpenDate', todayKey());
   // Sunday weekly summary card.
-  if (new Date().getDay() === 0){
+  if (featureFlags.sundaySummary !== false && new Date().getDay() === 0){
     $('sundayText').textContent = sundayMessage();
     $('sundayCard').hidden = false;
   } else {
@@ -1595,6 +1756,7 @@ function applyRhythm(next, announce){
   if (homeChooser && (homeChooser.draft.mode !== rhythm.mode ||
       homeChooser.draft.count !== rhythm.count)) homeChooser.setDraft(rhythm);
   if (announce) toast('Your rhythm: ' + rhythmLabel(rhythm).toLowerCase() + ' 🤍');
+  sendHeartbeat();
 }
 
 /* ----- 4. Go Deeper: Bible verse explorer -----
@@ -1611,7 +1773,9 @@ const BIBLE_VERSIONS = [
   {id: 'ENGWEBP', label: 'WEB',  name: 'World English Bible'},
   {id: 'eng_kjv', label: 'KJV',  name: 'King James Version'},
   {id: 'eng_asv', label: 'ASV',  name: 'American Standard Version (1901)'},
-  {id: 'eng_bbe', label: 'BBE',  name: 'Bible in Basic English'}
+  {id: 'eng_bbe', label: 'BBE',  name: 'Bible in Basic English'},
+  {id: 'AMP', label: 'AMP', name: 'Amplified Bible', licensed: true},
+  {id: 'MSG', label: 'MSG', name: 'The Message', licensed: true}
 ];
 const BIBLE_BOOKS = [
   ['GEN','Genesis',['gen','ge','gn']],['EXO','Exodus',['exod','ex','exo']],
@@ -1698,6 +1862,7 @@ function parseReference(input){
 
 let deepVersion = store.get('bibleVersion', 'BSB');
 if (!BIBLE_VERSIONS.some(v => v.id === deepVersion)) deepVersion = 'BSB';
+if ((deepVersion === 'AMP' || deepVersion === 'MSG') && !TYJA_BACKEND_URL) deepVersion = 'BSB';
 let deepCurrent = null;        // {book, chapter, verse}
 let deepTrail = [];            // previous references, for Back
 
@@ -1735,6 +1900,38 @@ async function fetchChapterVerses(versionId, book, chapter){
   bibleCacheSet(key, verses);
   return verses;
 }
+/* Licensed AMP/MSG via the backend proxy (key stays server-side).
+   Cached on-phone with a 14-day refresh (API.Bible terms: refresh cached
+   content at least every 30 days). FUMS usage is reported per display. */
+async function fetchLicensedVerse(versionId, book, chapter, verse){
+  const key = 'licensed_' + versionId + '_' + book + '_' + chapter + '_' + verse;
+  const cached = bibleCacheGet(key);
+  if (cached && Date.now() - cached.ts < 14 * 24 * 3600 * 1000) return cached;
+  const data = await backendFetch('/bible/' + versionId + '/' +
+    book + '.' + chapter + '.' + verse);
+  const entry = { ts: Date.now(), text: data.text,
+    attribution: data.attribution || data.copyright || '' };
+  bibleCacheSet(key, entry);
+  if (data.fumsToken) reportFums(data.fumsToken);
+  return entry;
+}
+function reportFums(token){
+  try{
+    let deviceId = store.get('fumsDeviceId', '');
+    if (!deviceId){
+      deviceId = Math.random().toString(36).slice(2) + Date.now().toString(36);
+      store.set('fumsDeviceId', deviceId);
+    }
+    let sessionId = sessionStorage.getItem('tyja_fums_session');
+    if (!sessionId){
+      sessionId = Math.random().toString(36).slice(2) + Date.now().toString(36);
+      sessionStorage.setItem('tyja_fums_session', sessionId);
+    }
+    fetch('https://fums.api.bible/f3?t=' + encodeURIComponent(token) +
+      '&dId=' + encodeURIComponent(deviceId) +
+      '&sId=' + encodeURIComponent(sessionId), { mode: 'no-cors' }).catch(() => {});
+  }catch(e){}
+}
 async function fetchCrossRefs(book, chapter, verse){
   const key = 'xref_' + book + '_' + chapter;
   let byVerse = bibleCacheGet(key);
@@ -1759,21 +1956,19 @@ function renderVersionRow(){
   const row = $('versionRow'); row.innerHTML = '';
   BIBLE_VERSIONS.forEach(v => {
     const b = document.createElement('button');
-    b.className = 'ver'; b.textContent = v.label;
-    b.title = v.name;
+    b.className = 'ver';
+    const locked = v.licensed && !licensedVersions.has(v.id);
+    b.textContent = locked ? v.label + ' · coming with licensed access' : v.label;
+    b.title = locked
+      ? v.name + ' is a licensed translation. It joins TYJA once licensed access is set up.'
+      : v.name;
+    b.disabled = locked;
     b.setAttribute('aria-pressed', deepVersion === v.id);
     b.addEventListener('click', () => {
       deepVersion = v.id; store.set('bibleVersion', deepVersion);
       renderVersionRow();
       if (deepCurrent) exploreVerse(deepCurrent, {keepTrail: true});
     });
-    row.appendChild(b);
-  });
-  [['AMP', 'Amplified'], ['MSG', 'The Message']].forEach(([label, full]) => {
-    const b = document.createElement('button');
-    b.className = 'ver'; b.disabled = true;
-    b.textContent = label + ' · coming with licensed access';
-    b.title = full + ' is a licensed translation. It joins TYJA once licensed access is set up.';
     row.appendChild(b);
   });
 }
@@ -1798,8 +1993,14 @@ async function exploreVerse(ref, opts){
   $('deepXrefs').innerHTML = '';
   const version = BIBLE_VERSIONS.find(v => v.id === deepVersion);
   try{
-    const verses = await fetchChapterVerses(deepVersion, ref.book, ref.chapter);
-    const text = verses[verseNum];
+    let text, licensedAttribution = '';
+    if (version.licensed){
+      const entry = await fetchLicensedVerse(deepVersion, ref.book, ref.chapter, verseNum);
+      text = entry.text; licensedAttribution = entry.attribution;
+    } else {
+      const verses = await fetchChapterVerses(deepVersion, ref.book, ref.chapter);
+      text = verses[verseNum];
+    }
     if (!text){
       status.textContent = 'That verse was not found in ' + version.name +
         '. Check the chapter and verse numbers and try again.';
@@ -1812,7 +2013,9 @@ async function exploreVerse(ref, opts){
     const quote = document.createElement('blockquote');
     quote.textContent = '“' + text + '”';
     const src = document.createElement('p'); src.className = 'src';
-    src.textContent = version.name + ' (public domain), via the Free Use Bible API.' +
+    src.textContent = (version.licensed
+      ? version.name + '. ' + licensedAttribution
+      : version.name + ' (public domain), via the Free Use Bible API.') +
       (ref.verse ? '' : ' Showing verse 1 of the chapter — add :verse to pick another.');
     card.append(refEl, quote, src);
     $('deepResult').appendChild(card);
@@ -1842,7 +2045,12 @@ async function exploreVerse(ref, opts){
       btn.addEventListener('click', () =>
         exploreVerse({book: x.book, chapter: x.chapter, verse: x.verse}));
       $('deepXrefs').appendChild(btn);
-      // Fill in the snippet without blocking the list.
+      // Fill in the snippet without blocking the list. Licensed versions
+      // load on tap only, to respect the licensed API call allowance.
+      if (version.licensed){
+        t.textContent = '(tap to read in ' + version.label + ')';
+        continue;
+      }
       fetchChapterVerses(deepVersion, x.book, x.chapter)
         .then(vs => { t.textContent = vs[x.verse] || '(open to read)'; })
         .catch(() => { t.textContent = '(tap to open — needs internet first time)'; });
@@ -1891,7 +2099,22 @@ $('enableBtn').addEventListener('click', async () => {
   if (!('Notification' in window)) return;
   try{ await Notification.requestPermission(); }catch(e){}
   refreshNotifUI();
-  if (Notification.permission === 'granted') firePopUp(true);
+  if (Notification.permission === 'granted'){
+    await syncPushSubscription();
+    firePopUp(true);
+  }
+});
+$('closedBtn').addEventListener('click', async () => {
+  if (pushSubscribed){ turnOffClosedReminders(); return; }
+  if ('Notification' in window && Notification.permission !== 'granted'){
+    try{ await Notification.requestPermission(); }catch(e){}
+    refreshNotifUI();
+  }
+  if ('Notification' in window && Notification.permission === 'granted'){
+    const ok = await syncPushSubscription();
+    toast(ok ? 'Closed-phone reminders are on 🤍'
+             : 'TYJA could not connect the reminders just now — try again shortly.');
+  }
 });
 $('testBtn').addEventListener('click', () => firePopUp(true));
 
@@ -1919,8 +2142,8 @@ $('testBtn').addEventListener('click', () => firePopUp(true));
 /* ---------- service worker (offline shell + notifications + future push) ---------- */
 if ('serviceWorker' in navigator){
   navigator.serviceWorker.register('sw.js')
-    .then(reg => { swRegistration = reg; })
-    .catch(() => { /* app still works without it, minus real notifications */ });
+    .then(reg => { swRegistration = reg; initBackend(); })
+    .catch(() => { initBackend(); /* app still works without it */ });
 }
 
 onboardChooser = buildRhythmChooser($('onboardRhythm'), rhythm, null);
@@ -1937,6 +2160,7 @@ refreshSummaries();
 renderRants();
 refreshRantPrompt();
 mirrorToIDB(); // keep the service-worker mirror fresh on every open
+if (!('serviceWorker' in navigator)) initBackend();
 </script>
 </body>
 </html>
