@@ -1690,7 +1690,7 @@ $('saveRantBtn').addEventListener('click', () => {
               ts: Date.now(), text, settled: false, testimony: '', lastPrompted: ''});
   saveRants(); $('rantText').value = ''; renderRants();
   toast('Saved on your phone 🤍 Jesus heard you.');
-  showRantVerses(text);
+  showRantVerses(text, {scroll:true});
 });
 
 /* ----- Verses for your heart -----
@@ -1730,44 +1730,63 @@ function rantThemesFor(text){
     .slice(0,2)
     .map(x => x.theme);
 }
-async function showRantVerses(text){
+let lastRantVerseKey = '';
+function showRantVerses(text, opts){
+  opts = opts || {};
   const wrap = $('rantVerses');
-  const themes = rantThemesFor(text);
+  const clean = (text || '').trim();
+  if (clean.length < 12){ if (!opts.keep){ wrap.hidden = true; lastRantVerseKey=''; } return; }
+  const themes = rantThemesFor(clean);
   const picks = themes.length
     ? themes.flatMap(t => t.verses.slice(0, themes.length === 1 ? 3 : 2))
     : RANT_DEFAULT_VERSES;
+  const key = picks.map(x => x[3]).join('|');
+  if (key === lastRantVerseKey && !wrap.hidden){
+    if (opts.scroll) wrap.scrollIntoView({behavior:'smooth', block:'start'});
+    return;
+  }
+  lastRantVerseKey = key;
   wrap.hidden = false;
   wrap.innerHTML = '<h2 style="margin-top:18px">Verses for your heart 🤍</h2>' +
     '<p class="status">Jesus heard you. Read these slowly' +
     (themes.length ? ' — for ' + themes.map(t => t.name).join(' and ') : '') +
     '. Tap any verse to go deeper.</p>';
-  for (const [book, chapter, verse, label] of picks){
+  const cards = picks.map(([book, chapter, verse, label]) => {
     const card = document.createElement('button');
     card.className = 'card'; card.style.cssText =
       'display:block;width:100%;text-align:left;cursor:pointer;margin-top:10px';
-    card.innerHTML = '<strong>' + label + '</strong><br><span class="status">Loading…</span>';
+    card.innerHTML = '<strong>' + label + '</strong><br>' +
+      '<span class="status">Tap to open in Go Deeper</span>';
     card.addEventListener('click', () => {
       showView('deeper');
       exploreVerse({book, chapter, verse});
     });
     wrap.appendChild(card);
-    try{
-      const verses = await fetchChapterVerses('ENGWEBP', book, chapter);
-      card.innerHTML = '<strong>' + label + '</strong><br><em>“' +
-        (verses[verse] || '') + '”</em>';
-    }catch(e){
-      card.innerHTML = '<strong>' + label + '</strong><br>' +
-        '<span class="status">Tap to open this verse in Go Deeper.</span>';
-    }
-  }
+    return {book, chapter, verse, label, card};
+  });
   const note = document.createElement('p');
   note.className = 'honest';
   note.textContent = 'These verses were matched on your phone from your own ' +
     'words — your rant itself was never sent anywhere. Scripture: World ' +
     'English Bible, public domain.';
   wrap.appendChild(note);
-  wrap.scrollIntoView({behavior:'smooth', block:'nearest'});
+  if (opts.scroll) wrap.scrollIntoView({behavior:'smooth', block:'start'});
+  cards.forEach(async ({book, chapter, verse, label, card}) => {
+    try{
+      const verses = await fetchChapterVerses('ENGWEBP', book, chapter);
+      if (verses && verses[verse]){
+        card.innerHTML = '<strong>' + label + '</strong><br><em>“' +
+          verses[verse] + '”</em>';
+      }
+    }catch(e){ /* keep instant fallback card */ }
+  });
 }
+let rantVerseTimer = null;
+function scheduleRantVerses(){
+  clearTimeout(rantVerseTimer);
+  rantVerseTimer = setTimeout(() => showRantVerses($('rantText').value), 800);
+}
+$('rantText').addEventListener('input', scheduleRantVerses);
 /* Voice-to-text */
 (function voice(){
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -1795,6 +1814,7 @@ async function showRantVerses(text){
         else interim += res[0].transcript;
       }
       $('rantText').value = base + finalText + interim;
+      scheduleRantVerses();
     };
     rec.onerror = e => {
       status.textContent = e.error === 'not-allowed'
@@ -1804,6 +1824,7 @@ async function showRantVerses(text){
     rec.onend = () => {
       listening = false; btn.classList.remove('recording');
       btn.textContent = '🎙 Tap and talk';
+      showRantVerses($('rantText').value);
     };
     try{
       rec.start(); listening = true;

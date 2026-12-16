@@ -24,7 +24,7 @@
    subscription record) and only wakes the phone at chosen times. */
 
 const root = (typeof self !== 'undefined') ? self : globalThis;
-const CACHE = 'tyja-v12';
+const CACHE = 'tyja-v13';
 const TYJA_BACKEND_URL = 'https://tyja-backend.sabibyshekinahavagah.workers.dev';
 const SHELL = [
   './',
