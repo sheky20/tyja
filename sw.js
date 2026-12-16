@@ -24,7 +24,7 @@
    subscription record) and only wakes the phone at chosen times. */
 
 const root = (typeof self !== 'undefined') ? self : globalThis;
-const CACHE = 'tyja-v10';
+const CACHE = 'tyja-v11';
 const SHELL = [
   './',
   './index.html',
