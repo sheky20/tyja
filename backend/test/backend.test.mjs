@@ -115,11 +115,20 @@ async function decryptPush(receiver, body) {
   const hmac = async (key, data) => new Uint8Array(await crypto.subtle.sign(
     'HMAC', await crypto.subtle.importKey('raw', key,
       { name:'HMAC', hash:'SHA-256' }, false, ['sign']), data));
-  const expand = async (prk, info, len) => new Uint8Array(
-    await crypto.subtle.deriveBits(
-      { name:'HKDF', hash:'SHA-256', salt:new Uint8Array(0), info },
-      await crypto.subtle.importKey('raw', prk, 'HKDF', false, ['deriveBits']),
-      len*8));
+  /* True HKDF-Expand (RFC 5869): HMAC chain. Regression guard: WebCrypto
+     HKDF deriveBits re-runs Extract, which made ciphertext Chrome could
+     not decrypt while this test still passed by mirroring the same bug. */
+  const expand = async (prk, info, len) => {
+    const out = new Uint8Array(len);
+    let t = new Uint8Array(0), offset = 0;
+    for (let counter = 1; offset < len; counter++) {
+      t = await hmac(prk, cat(t, info, new Uint8Array([counter])));
+      const take = Math.min(t.length, len - offset);
+      out.set(t.slice(0, take), offset);
+      offset += take;
+    }
+    return out;
+  };
   const cat = (...a) => { const o=new Uint8Array(a.reduce((n,x)=>n+x.length,0));
     let f=0; for (const x of a){o.set(x,f);f+=x.length;} return o; };
   const prkKey = await hmac(receiver.auth, secret);

@@ -68,16 +68,27 @@ export async function vapidJwt(endpoint, env, nowSeconds) {
   return signingInput + '.' + base64UrlEncode(new Uint8Array(signature));
 }
 
+/* HKDF-Expand(PRK, info, L) per RFC 5869 §2.3: T(1)=HMAC(PRK, info||0x01),
+   T(n)=HMAC(PRK, T(n-1)||info||n). MUST be done manually: WebCrypto HKDF
+   deriveBits always runs Extract+Expand, so feeding it a PRK with an empty
+   salt re-extracts and derives different keys — Chrome then cannot decrypt
+   the push and silently drops it (the Dec 2026 "nothing arrives" bug). */
 async function hkdfExpand(prkBytes, infoBytes, length) {
-  const key = await subtle.importKey('raw', prkBytes, 'HKDF', false, ['deriveBits']);
-  const bits = await subtle.deriveBits(
-    { name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(0), info: infoBytes },
-    key, length * 8);
-  return new Uint8Array(bits);
+  const key = await subtle.importKey('raw', prkBytes,
+    { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const out = new Uint8Array(length);
+  let t = new Uint8Array(0);
+  let offset = 0;
+  for (let counter = 1; offset < length; counter++) {
+    t = new Uint8Array(await subtle.sign('HMAC', key,
+      concatBytes(t, infoBytes, new Uint8Array([counter]))));
+    const take = Math.min(t.length, length - offset);
+    out.set(t.slice(0, take), offset);
+    offset += take;
+  }
+  return out;
 }
-/* HKDF-Extract(salt, IKM) = HMAC-SHA256(salt, IKM). WebCrypto HKDF with
-   deriveBits does extract+expand together, so do extract via HMAC and
-   expand via HKDF with empty salt (expand-only) as above. */
+/* HKDF-Extract(salt, IKM) = HMAC-SHA256(salt, IKM). */
 async function hkdfExtract(saltBytes, ikmBytes) {
   const key = await subtle.importKey('raw', saltBytes,
     { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
