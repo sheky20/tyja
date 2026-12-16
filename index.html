@@ -622,6 +622,11 @@
       <button class="btn btn-soft" id="testBtn">Send me a test pop-up now</button>
       <p class="status" id="closedStatus">Closed-phone reminders: checking…</p>
       <button class="btn btn-soft" id="closedBtn">Turn on closed-phone reminders</button>
+      <button class="btn btn-soft" id="repairBtn">Repair my pop-ups</button>
+      <p class="status" id="repairStatus">If pop-ups stopped arriving, tap
+        Repair — TYJA will throw away the old registration and make a fresh
+        one. Then close the app and wait for the next pop-up.</p>
+      <p class="status" id="receiptStatus"></p>
       <p class="honest">Closed-phone reminders wake TYJA at your chosen times even
         when the app is closed. The sending service only ever receives an anonymous
         subscription, your timezone and your rhythm — never your name, thanksgivings,
@@ -999,6 +1004,8 @@ async function sendHeartbeat(){
     });
     /* Backend no longer knows this phone (e.g. dead subscription was
        cleaned up): re-register silently instead of looking "on" forever. */
+    if (result && result.lastReceipt !== undefined)
+      showLastReceipt(result.lastReceipt);
     if (result && result.known === false) await syncPushSubscription();
   }catch(e){ /* offline is fine; next open retries */ }
 }
@@ -1020,12 +1027,94 @@ async function turnOffClosedReminders(){
   refreshClosedUI();
   toast('Closed-phone reminders are off 🤍');
 }
+/* Show when a travelling pop-up last actually reached this phone
+   (anonymous receipt recorded by the service worker — time/type only). */
+function showLastReceipt(receipt){
+  const el = $('receiptStatus');
+  if (!el) return;
+  if (!receipt || !receipt.at){
+    el.textContent = 'Last pop-up received by this phone: none recorded yet.';
+    return;
+  }
+  const when = new Date(receipt.at);
+  el.textContent = 'Last pop-up received by this phone: ' +
+    when.toLocaleString() + ' (' + (receipt.type || 'hourly') + ')' +
+    (receipt.shown ? ' — shown 🤍' : ' — reached phone but could not show.');
+}
+/* Repair: discard the existing PushManager subscription completely and
+   register a brand-new one. Fixes stale/dead registrations that the push
+   service accepts but the phone never displays. */
+async function repairPopUps(){
+  const status = $('repairStatus'), btn = $('repairBtn');
+  const say = msg => { if (status) status.textContent = msg; };
+  if (!('Notification' in window) || !('PushManager' in window) ||
+      !('serviceWorker' in navigator)){
+    say('Pop-ups are not supported in this browser. ' +
+      (isIOS ? 'Add TYJA to your Home Screen and open it from there (iOS 16.4+).'
+             : 'Try Chrome on Android.'));
+    return false;
+  }
+  if (btn) btn.disabled = true;
+  try{
+    say('Repairing… asking your phone for permission.');
+    if (Notification.permission !== 'granted'){
+      try{ await Notification.requestPermission(); }catch(e){}
+      refreshNotifUI();
+    }
+    if (Notification.permission !== 'granted'){
+      say('Pop-ups are blocked in your phone/browser settings. Allow ' +
+        'notifications for TYJA in settings, then tap Repair again.');
+      return false;
+    }
+    if (!swRegistration)
+      swRegistration = await navigator.serviceWorker.ready;
+    say('Repairing… removing the old registration.');
+    const old = await swRegistration.pushManager.getSubscription();
+    if (old){
+      if (TYJA_BACKEND_URL){
+        await backendFetch('/unsubscribe', {
+          method: 'POST', headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ endpoint: old.endpoint })
+        }).catch(() => {});
+      }
+      await old.unsubscribe().catch(() => {});
+    }
+    pushSubscribed = false; store.set('pushSubscribed', false);
+    say('Repairing… making a fresh registration.');
+    const { publicKey } = await backendFetch('/vapid-public-key');
+    const fresh = await swRegistration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(publicKey)
+    });
+    const result = await backendFetch('/subscribe', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ subscription: fresh.toJSON(),
+        timezone: deviceTimeZone(), rhythm })
+    });
+    if (result.id) store.set('pushSubscriptionId', result.id);
+    pushSubscribed = true; store.set('pushSubscribed', true);
+    refreshClosedUI(); refreshNotifUI();
+    say('Repaired 🤍 Fresh registration made at ' +
+      new Date().toLocaleTimeString() +
+      '. Now close TYJA completely and wait for the next pop-up.');
+    toast('Pop-ups repaired 🤍');
+    return true;
+  }catch(e){
+    say('Repair could not finish — check your internet and tap Repair again.');
+    refreshClosedUI();
+    return false;
+  }finally{
+    if (btn) btn.disabled = false;
+  }
+}
 /* Announcement + feature switches + licensed-version detection. */
 async function initBackend(){
   refreshClosedUI();
   if (!TYJA_BACKEND_URL) return;
   try{
     const data = await backendFetch('/announcement');
+    if (data.lastPushReceipt !== undefined)
+      showLastReceipt(data.lastPushReceipt);
     if (data.features) featureFlags = {...featureFlags, ...data.features};
     applyFeatureFlags();
     licensedVersions = new Set(
@@ -2264,6 +2353,7 @@ $('onboardPopupsBtn').addEventListener('click', async () => {
   if (ok) finishOnboarding();
 });
 $('testBtn').addEventListener('click', () => firePopUp(true));
+$('repairBtn').addEventListener('click', () => repairPopUps());
 
 /* ---------- opened from a notification? ----------
    Tapping the hourly pop-up is how a thank-you is counted (once per hour
@@ -2289,7 +2379,9 @@ $('testBtn').addEventListener('click', () => firePopUp(true));
 /* ---------- service worker (offline shell + notifications + future push) ---------- */
 if ('serviceWorker' in navigator){
   navigator.serviceWorker.register('sw.js')
-    .then(reg => { swRegistration = reg; initBackend(); })
+    .then(reg => { swRegistration = reg;
+      if (reg.update) reg.update().catch(() => {});
+      initBackend(); })
     .catch(() => { initBackend(); /* app still works without it */ });
 }
 

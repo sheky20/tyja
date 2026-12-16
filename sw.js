@@ -24,7 +24,8 @@
    subscription record) and only wakes the phone at chosen times. */
 
 const root = (typeof self !== 'undefined') ? self : globalThis;
-const CACHE = 'tyja-v11';
+const CACHE = 'tyja-v12';
+const TYJA_BACKEND_URL = 'https://tyja-backend.sabibyshekinahavagah.workers.dev';
 const SHELL = [
   './',
   './index.html',
@@ -261,6 +262,37 @@ if (typeof root.addEventListener === 'function'){
      composed here from the phone's own IndexedDB mirror. If a payload
      ever carries explicit title/body (e.g. a future announcement), that
      is honoured as a fallback; a plain-text payload becomes the title. */
+  /* Anonymous delivery receipt: tells the backend only that a wake-up
+     reached this phone and whether showing it succeeded — type/slot/date
+     and the already-stored anonymous endpoint, never any personal words.
+     This is how we tell "never delivered" apart from "delivered but not
+     displayed" when a user reports missing pop-ups. */
+  async function sendReceipt(data, shown){
+    try{
+      let endpoint = null;
+      try{
+        const sub = await root.registration.pushManager.getSubscription();
+        endpoint = sub && sub.endpoint;
+      }catch(e){}
+      const ctrl = (typeof AbortController !== 'undefined')
+        ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), 5000) : null;
+      await fetch(TYJA_BACKEND_URL + '/push-receipt', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          endpoint,
+          type: (data && data.type) || 'hourly',
+          slot: (data && typeof data.slot === 'number') ? data.slot : null,
+          date: (data && data.date) || null,
+          shown: Boolean(shown)
+        }),
+        signal: ctrl ? ctrl.signal : undefined
+      });
+      if (timer) clearTimeout(timer);
+    }catch(e){ /* receipt is diagnostic only; never break the pop-up */ }
+  }
+
   root.addEventListener('push', event => {
     let data = {};
     try{ data = event.data ? event.data.json() : {}; }
@@ -269,30 +301,53 @@ if (typeof root.addEventListener === 'function'){
       if (text) data = { title: text };
     }
     event.waitUntil((async () => {
-      let note;
-      if (data.title || data.body){
+      let note = null;
+      try{
+        if (data.title || data.body){
+          note = {
+            title: data.title || 'Thank you, Jesus',
+            body: data.body || 'Tap to open TYJA',
+            url: data.url || './?from=notification',
+            tag: data.tag || 'tyja-hourly',
+            nextRotation: null
+          };
+        } else {
+          const profile = await idbGetProfile();
+          note = composeNotification(data, profile);
+          if (note) await idbSaveRotation(profile, note.nextRotation);
+        }
+      }catch(e){ note = null; }
+      /* ALWAYS show something. Chrome requires userVisibleOnly pushes to
+         display a notification; silently returning (e.g. rhythm mismatch
+         between phone mirror and backend) can get the subscription
+         throttled/revoked and makes failures invisible. Fall back to the
+         locked generic wording instead. */
+      if (!note){
         note = {
-          title: data.title || 'Thank you, Jesus',
-          body: data.body || 'Tap to open TYJA',
-          url: data.url || './?from=notification',
-          tag: data.tag || 'tyja-hourly',
+          title: 'Thank you, Jesus',
+          body: 'Tap to say thank you 🤍',
+          url: './?from=notification' +
+            (typeof data.slot === 'number' ? '&slot=' + data.slot : '') +
+            (data.date ? '&date=' + data.date : ''),
+          tag: 'tyja-hourly',
           nextRotation: null
         };
-      } else {
-        const profile = await idbGetProfile();
-        note = composeNotification(data, profile);
-        if (!note) return; // not one of the user's chosen times
-        await idbSaveRotation(profile, note.nextRotation);
       }
-      await root.registration.showNotification(note.title, {
-        body: note.body,
-        icon: 'icons/icon-192.png',
-        badge: 'icons/icon-192.png',
-        tag: note.tag,
-        renotify: true,
-        vibrate: [200, 100, 200],
-        data: { url: note.url }
-      });
+      let shown = false;
+      try{
+        await root.registration.showNotification(note.title, {
+          body: note.body,
+          icon: 'icons/icon-192.png',
+          badge: 'icons/icon-192.png',
+          tag: note.tag,
+          renotify: true,
+          requireInteraction: true,
+          vibrate: [200, 100, 200],
+          data: { url: note.url }
+        });
+        shown = true;
+      }catch(e){ shown = false; }
+      await sendReceipt(data, shown);
     })());
   });
 }

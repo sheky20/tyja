@@ -95,6 +95,26 @@ async function getFeatures(env) {
   const stored = await getSetting(env, 'features', {});
   return { ...FEATURE_DEFAULTS, ...(stored || {}) };
 }
+/* Anonymous push delivery receipts (diagnostic, 16 Dec 2026): the service
+   worker POSTs {endpoint,type,slot,date,shown} after each wake-up so we can
+   tell delivery apart from display. Stored in settings only — no personal
+   words ever. Per-phone key is a SHA-256 of the already-stored endpoint. */
+async function receiptKeyFor(endpoint) {
+  if (typeof endpoint !== 'string' || !endpoint) return null;
+  const digest = await crypto.subtle.digest(
+    'SHA-256', new TextEncoder().encode(endpoint));
+  const hex = [...new Uint8Array(digest)]
+    .map(b => b.toString(16).padStart(2, '0')).join('');
+  return 'receipt:' + hex;
+}
+async function getLastReceipt(env, endpoint) {
+  const key = await receiptKeyFor(endpoint);
+  if (key) {
+    const own = await getSetting(env, key, null);
+    if (own) return own;
+  }
+  return getSetting(env, 'lastPushReceipt', null);
+}
 function licensedBibleStatus(env) {
   const configured = Boolean(env.API_BIBLE_KEY);
   return { configured, versions: configured ? ['AMP', 'MSG', 'NLT', 'KJV'] : [] };
@@ -211,11 +231,13 @@ export async function handleRequest(request, env, fetchImpl) {
     return json(request, 200, { publicKey: env.VAPID_PUBLIC_KEY });
   }
   if (path === '/announcement' && method === 'GET') {
-    const [announcement, features] = await Promise.all([
-      getSetting(env, 'announcement', null), getFeatures(env)
+    const [announcement, features, lastPushReceipt] = await Promise.all([
+      getSetting(env, 'announcement', null), getFeatures(env),
+      getSetting(env, 'lastPushReceipt', null)
     ]);
     return json(request, 200, {
-      announcement, features, licensedBible: licensedBibleStatus(env)
+      announcement, features, licensedBible: licensedBibleStatus(env),
+      lastPushReceipt
     });
   }
   const bibleMatch = /^\/bible\/([A-Za-z]+)\/(.+)$/.exec(path);
@@ -228,13 +250,30 @@ export async function handleRequest(request, env, fetchImpl) {
   }
 
   if (method === 'POST' &&
-      ['/subscribe', '/unsubscribe', '/heartbeat'].includes(path)) {
+      ['/subscribe', '/unsubscribe', '/heartbeat', '/push-receipt']
+        .includes(path)) {
     if (rateLimited(request, path, 30)) {
       return json(request, 429, { error: 'too many requests' });
     }
     const { body, error, status } = await readJsonBody(request);
     if (error) return json(request, status, { error });
     const now = new Date().toISOString();
+
+    if (path === '/push-receipt') {
+      const type = ['hourly', 'morning', 'sunday', 'test'].includes(body.type)
+        ? body.type : 'hourly';
+      const receipt = {
+        at: now, type,
+        slot: (typeof body.slot === 'number' && body.slot >= 0 &&
+               body.slot <= 23) ? body.slot : null,
+        date: /^\d{4}-\d{2}-\d{2}$/.test(body.date || '') ? body.date : null,
+        shown: body.shown === true
+      };
+      await setSetting(env, 'lastPushReceipt', receipt);
+      const key = await receiptKeyFor(body.endpoint);
+      if (key) await setSetting(env, key, receipt);
+      return json(request, 200, { ok: true, receipt });
+    }
 
     if (path === '/unsubscribe') {
       const endpoint = body.endpoint ||
@@ -263,7 +302,9 @@ export async function handleRequest(request, env, fetchImpl) {
         .bind(now, body.timezone || null, rhythm.mode, rhythm.count, endpoint)
         .run();
       const changed = result && result.meta && result.meta.changes;
-      return json(request, 200, { ok: true, known: Boolean(changed) });
+      const lastReceipt = await getLastReceipt(env, endpoint);
+      return json(request, 200, {
+        ok: true, known: Boolean(changed), lastReceipt });
     }
 
     // /subscribe
@@ -300,7 +341,8 @@ export async function handleRequest(request, env, fetchImpl) {
     if (path === '/admin/stats' && method === 'GET') {
       const nowMs = Date.now();
       const since = ms => new Date(nowMs - ms).toISOString();
-      const [total, today, week, month, rhythms, features, announcement] =
+      const [total, today, week, month, rhythms, features, announcement,
+             lastPushReceipt] =
         await Promise.all([
           env.DB.prepare('SELECT COUNT(*) AS n FROM subscriptions').first(),
           env.DB.prepare(
@@ -317,7 +359,8 @@ export async function handleRequest(request, env, fetchImpl) {
                FROM subscriptions GROUP BY rhythm_mode, rhythm_count
               ORDER BY n DESC`).all(),
           getFeatures(env),
-          getSetting(env, 'announcement', null)
+          getSetting(env, 'announcement', null),
+          getSetting(env, 'lastPushReceipt', null)
         ]);
       return json(request, 200, {
         totalSubscriptions: total.n,
@@ -327,7 +370,7 @@ export async function handleRequest(request, env, fetchImpl) {
         rhythmDistribution: (rhythms.results || []).map(r => ({
           mode: r.rhythm_mode, count: r.rhythm_count, phones: r.n
         })),
-        features, announcement,
+        features, announcement, lastPushReceipt,
         licensedBible: licensedBibleStatus(env),
         pushConfigured: vapidConfigured(env)
       });

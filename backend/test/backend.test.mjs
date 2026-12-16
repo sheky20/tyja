@@ -287,7 +287,20 @@ test('subscribe / heartbeat / stats / admin auth / settings / announcement', asy
   res = await handleRequest(req('/heartbeat', { method:'POST', body: {
     endpoint: receiver.subscription.endpoint, timezone:'Africa/Lagos',
     rhythm:{ mode:'week', count:21 } } }), env);
-  assert.deepEqual(await res.json(), { ok:true, known:true });
+  assert.deepEqual(await res.json(),
+    { ok:true, known:true, lastReceipt:null });
+
+  // anonymous delivery receipt: stored, surfaced via heartbeat/announcement
+  res = await handleRequest(req('/push-receipt', { method:'POST', body: {
+    endpoint: receiver.subscription.endpoint, type:'test', slot:16,
+    date:'2026-12-16', shown:true } }), env);
+  assert.equal(res.status, 200);
+  res = await handleRequest(req('/heartbeat', { method:'POST', body: {
+    endpoint: receiver.subscription.endpoint, timezone:'Africa/Lagos',
+    rhythm:{ mode:'week', count:21 } } }), env);
+  const hb = await res.json();
+  assert.equal(hb.lastReceipt.type, 'test');
+  assert.equal(hb.lastReceipt.shown, true);
   assert.equal(env.DB.subs[0].rhythm_count, 21);
 
   res = await handleRequest(req('/admin/stats'), env);
